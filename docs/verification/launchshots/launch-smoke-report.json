@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "scope": "Real local API and isolated SQLite data. Synthetic source-health records only. No AWS or live website verification.",
+  "checks": [
+    "Tomorrow is the default; date/exam options are progressively disclosed",
+    "Operator guided authority review requires explicit school scope, rejects missing evidence and invalidates edited previews",
+    "School upload preserves exact bytes, labels its origin, exposes timetable controls and publishes only after review",
+    "Unverified coverage blocks confirmation; synthetic verified coverage applies only to the right school and class",
+    "Parent onboarding uses the real API and an overdue source removes the actionable answer",
+    "All six routes fit a 390px viewport without uncaught JavaScript errors"
+  ],
+  "screenshots": [
+    "parent-desktop.png",
+    "guided-review-desktop.png",
+    "parent-mobile.png",
+    "school-desk-mobile.png"
+  ],
+  "uncaught_js_errors": [],
+  "check_count": 6
+}

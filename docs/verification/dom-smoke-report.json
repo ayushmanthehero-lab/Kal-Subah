@@ -1,0 +1,74 @@
+{
+  "method": "DOM emulation, no visual checks",
+  "status": "passed",
+  "checks": [
+    {
+      "name": "Real frontend imports and Tomorrow default",
+      "status": "passed",
+      "details": "The actual index, config, modules and API bootstrap load; planning date is tomorrow in IST."
+    },
+    {
+      "name": "Two-child onboarding through labelled DOM controls",
+      "status": "passed",
+      "details": "Class 4 and Class 9 profiles are saved locally and initially have no confirmed answer."
+    },
+    {
+      "name": "Synthetic upload reaches the actual guided reviewer",
+      "status": "passed",
+      "details": "The API preserves a pending uploaded original; its exact source text is shown by the real reviewer module."
+    },
+    {
+      "name": "Preview validates evidence without publication",
+      "status": "passed",
+      "details": "Exact quotations and grade scope are checked by the API; no notice exists before publication and the confirmation checkbox is required."
+    },
+    {
+      "name": "Editing invalidates a previously checked preview",
+      "status": "passed",
+      "details": "An input event removes the old preview and disables publication until the current draft is previewed again."
+    },
+    {
+      "name": "Guided publication persists one scoped notice",
+      "status": "passed",
+      "details": "The real API stores approved Class 4 attendance and 09:30 instructions and the reviewer reloads successfully."
+    },
+    {
+      "name": "Publication cannot bypass source coverage review",
+      "status": "passed",
+      "details": "A published instruction still returns unknown, with no attendance or start-time claim, before QA source acknowledgement."
+    },
+    {
+      "name": "Parents see different answers for different classes",
+      "status": "passed",
+      "details": "After explicit synthetic coverage acknowledgement, Class 4 shows physical attendance at 09:30; Class 9 remains unknown in both API and DOM."
+    },
+    {
+      "name": "Real-source records untouched and runtime free of errors",
+      "status": "passed",
+      "details": "All HTTP calls stayed on the isolated loopback API; no source polling, AI extraction, external fetch or AWS action occurred."
+    }
+  ],
+  "coverage": "Synthetic QA timestamps only; acknowledgement and decisions use the real API.",
+  "limits": [
+    "No CSS or visual layout checks",
+    "No browser accessibility or modal focus checks",
+    "No Cognito, AWS, real public-source fetches, or live school data tested"
+  ],
+  "polyfills": [
+    "HTMLDialogElement.showModal/close",
+    "window.scrollTo"
+  ],
+  "runtime": {
+    "node": "v24.24.0",
+    "jsdom": "31.3.0"
+  },
+  "http_requests": 32,
+  "http_failures": [],
+  "runtime_errors": [],
+  "synthetic_school_id": "qa-dom-school",
+  "simulated_coverage": true,
+  "real_external_sources_fetched": 0,
+  "isolated_temporary_database": true,
+  "real_source_data_modified": false,
+  "aws_deployed_or_tested": false
+}

@@ -1,0 +1,256 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kal Subah | Setup guide</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf8f2;color:#19383e;font:16px/1.62 system-ui}main{max-width:1150px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:56px;margin:auto;padding:44px 32px 100px}nav{position:sticky;top:30px;align-self:start}nav a,nav strong{display:block;padding:8px 0;text-decoration:none;font-size:14px}nav strong{color:#a54320;text-transform:uppercase;letter-spacing:1px}nav a:hover{text-decoration:underline}article{min-width:0;overflow-wrap:anywhere}a{color:#006b65}h1,h2{font:700 38px/1.15 Georgia,serif;letter-spacing:-.6px;margin:0 0 20px}h2{font-size:29px;padding-top:35px;border-top:1px solid #ccd6cc;margin-top:44px;scroll-margin-top:12px}pre{background:#112e37;color:#edfbef;padding:52px 18px 16px;white-space:pre-wrap;overflow-wrap:anywhere;position:relative;border-radius:9px;font:14px/1.6 Consolas,monospace}button{cursor:pointer;position:absolute;top:10px;right:12px;border:1px solid #87aaa6;border-radius:5px;color:white;background:#264d52;padding:6px 12px}table{width:100%;font-size:15px;border-collapse:collapse}th,td{text-align:left;vertical-align:top;padding:11px;border-bottom:1px solid #ccd6cc}th{background:#dcebe1}li{margin-bottom:9px}article>small{display:block;letter-spacing:1.4px;font-weight:700;color:#a54320;margin-bottom:15px}
+@media(max-width:800px){main{display:block;padding:20px}nav{position:static;margin-bottom:24px;columns:2}nav strong{column-span:all}h1{font-size:30px}td,th{padding:6px;font-size:13px}pre{font-size:13px}}
+@media print{main{display:block;padding:0}nav,button{display:none}pre{background:white;color:black;white-space:pre-wrap;border:1px solid #888;padding:9px;break-inside:avoid}h2{break-after:avoid}}
+</style><main><nav><strong>Kal Subah / Setup</strong><a href="#step1">01 &nbsp; Local install</a><a href="#step2">02 &nbsp; Amazon Ergo</a><a href="#step3">03 &nbsp; Real notices</a><a href="#step4">04 &nbsp; Vercel domain</a><a href="#step5">05 &nbsp; Deploy AWS</a><a href="#step6">06 &nbsp; Verify API</a><a href="#step7">07 &nbsp; Publish site</a><a href="#step8">08 &nbsp; Email alerts</a><a href="#step9">09 &nbsp; Tests & costs</a></nav><article><small>WINDOWS &nbsp; / &nbsp; AP-SOUTH-1 &nbsp; / &nbsp; ERGO 1.0</small><h1>Kal Subah | Windows setup, Mumbai AWS and Vercel</h1>
+<p><strong>Use this guide with Kal_Subah_Parent_First.zip.</strong> The instructions assume PowerShell, Python 3.13 locally, Python 3.12 inside Lambda, Mumbai (ap-south-1) and Amazon Ergo-1.0. Complete sections 1–2 before spending anything on cloud deployment. Stop at the first failed check.</p>
+<table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>Sections</th>
+<th>What you need</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>See the local app and historical examples</td>
+<td>1</td>
+<td>Python and internet for the package install</td>
+</tr>
+<tr>
+<td>Use real Amazon Ergo</td>
+<td>2</td>
+<td>A Mumbai Bedrock key or authorized AWS identity</td>
+</tr>
+<tr>
+<td>Enter and review actual school information</td>
+<td>3</td>
+<td>A trusted source and reviewer access</td>
+</tr>
+<tr>
+<td>Publish the website</td>
+<td>4–7</td>
+<td>Node.js LTS, Vercel account, AWS CLI v2, SAM CLI, Docker Desktop</td>
+</tr>
+<tr>
+<td>Enable alerts and manage cost</td>
+<td>8–9</td>
+<td>Verified email addresses and AWS billing access</td>
+</tr>
+</tbody>
+</table>
+<h2>Parent, demo and staff access</h2><p>Parents open Home at http://127.0.0.1:8765/ and press Ctrl+F5 once after upgrading. Use the same browser and port to keep saved profiles. Try &quot;Aru is in Class 4 and Ani is in Class 9. Both go to MAMS.&quot; Select Fill details, check the school and classes, then Save &amp; check notices. My Children lets you edit profiles. Updates shows changes while the app is open. Only registered schools can be matched.</p><p>For judges, open http://127.0.0.1:8765/#demo to try historical and simulated examples. For a public judging link, append /#demo to your deployed site address. Never publish this local server. Anyone using it on your computer has local reviewer access.</p><p>Staff open http://127.0.0.1:8765/#admin and choose Sources. Select a source, choose Enable automatic checks, then Enable checks. Repeat for each school or authority you want to monitor. The normal local launcher checks enabled sources when due while it is running. Reload mode disables the local schedule. Cloud monitoring requires the AWS schedule. Automatic drafting can incur Bedrock charges. Staff still verify coverage and approve notices before the app confirms attendance. Parents do none of these steps.</p>
+<h2>Existing installation on G drive</h2><p>Stop your previous server with Ctrl+C. Extract Kal_Subah_Parent_First.zip into a new folder such as G:\amazon hackathon\parent. Open kal-subah and double-click Start_G_Drive.bat. For this installation use the same launcher on subsequent runs.</p><p>The launcher uses your existing Python environment in G:\amazon hackathon\kal-subah\.venv and reads G:\amazon hackathon\kal-subah\.env. The first run copies the original database and evidence into a new private .data folder and checks the database. It never overwrites an existing database. Subsequent changes stay in the new folder. Keep this folder and all .env and .data files private.</p><p>Open http://127.0.0.1:8765/#admin and press Ctrl+F5. Choose Sources, Delhi Directorate of Education, then Check this source. Open Documents to review the results. Repeat for MAMS. A 404 can remain until the publisher restores a file. Acknowledge coverage only after resolving all relevant gaps. Confirm dates, classes, exams, contrary orders and quotes before publishing.</p><p>Automatic drafts are optional and billable. A long notice can use one Bedrock call per section, plus synthesis and possibly further reduction calls. More older notices may now be collected. To collect first without new automatic drafts, change AUTO_DRAFT_NOTICES to false in the active .env and restart. Existing draft jobs can take time. Draft with Bedrock is available for individual documents.</p><p>For a fresh installation without your G drive setup, follow section 1 below or use Start_Kal_Subah.bat. The G drive launcher is for your existing local installation only.</p><h2>Processing longer notices</h2><p>Public PDF downloads are streamed into temporary storage. PDF extraction iterates over 20 pages at a time, keeping page markers. Long text is split into checksummed sections of 24,000 characters. The reviewer can step through sections or open the original. The app validates quotations against the complete text on approval.</p><p>New public downloads have resource safeguards of 64 MiB, 2,000 PDF pages and 8 million extracted characters. The entire extracted text can be held in memory during verification. The original staff upload, transcription and signed-in access rules still apply. Unsupported, encrypted or damaged files require review. Local scanned PDFs can require transcription. Cloud OCR requires the configured AWS services.</p><p>New public checks prioritize the configured recent window, then index matching older entries on the accessible listing. Older downloads may be reused for seven days when the listing is unchanged. Authenticated records and unlisted archives are outside coverage. Public listing page, bytes and host checks still apply. A source is never marked complete on a partial fetch.</p><p>Each document advances a stored check position. The normal local launcher resumes unfinished checks and queued drafts on restart. The AWS worker submits continuation messages for batches and long AI tasks. An interrupted individual file may restart from its beginning. If discovery fails before a snapshot is saved, run the check again. A browser wait timeout does not cancel the worker. Use Refresh desk to see progress. Retry missing PDFs once and temporary HTTP failures up to twice. The reviewer sees up to 40 unresolved links.</p><p>AI drafts are proposals. A large file uses verified excerpts from overlapping sections and can miss context. Cross-check against the original, including any scanned pages and late exceptions. No AI output can approve a notice. Local automatic draft work runs sequentially. Completed excerpts are cached against the document, section and model.</p><h2>Family setup with Amazon Ergo</h2>
+<p>Extract the ZIP into a fresh folder such as G:\amazon hackathon\parent. Open the kal-subah folder. Keep the old project and its local data separate. If already extracted, skip the Expand-Archive step and start in the new kal-subah folder.</p>
+<p>For Amazon Ergo, copy .env.example to .env, remove the # before AWS_BEARER_TOKEN_BEDROCK and paste your private key after the equals sign. See section 2 of the setup guide. Double-click Start_Kal_Subah.bat. Use the same address and browser to see saved profiles. If another copy is running on port 8000, stop it first.</p>
+<p>Try &quot;Aru is in Class 4 and Ani is in Class 9. Both go to MAMS.&quot; You can also try &quot;Classes 4 and 9 at MAMS&quot; without names. Choose Fill details, review the matches and select Save &amp; check notices. You can correct any field. A new browser starts with family setup. Returning users can choose Add a child or Edit.</p>
+<p>The preview sends your setup message to the server and, when configured, to Amazon Bedrock. The Mumbai endpoint uses a global inference profile that may process data outside India. Omit real names, addresses, contact details and student IDs. Local matching works for simple examples without a key and is labelled when used. A successful model preview says Amazon Ergo filled these details.</p>
+<p>The app matches registered schools only. MAMS means Maharaja Agrasen Model School, Pitampura. If a school is missing or ambiguous, select it or ask an authorized reviewer to register its official source. Unverified attendance stays unknown.</p>
+<p>Updates pre-fills the first saved profile. Choose another nickname to switch school and class. Review any existing subscriptions separately after changing a profile. Email still requires consent.</p>
+<p>Optional paid automation for reviewers is off by default. Set AUTO_DRAFT_NOTICES=true in .env and restart, or pass AutoDraftNotices=true with the other SAM parameter overrides for AWS. New readable circulars collected from official websites can then go to Bedrock for a draft, including after OCR. This does not schedule collection, backfill old records, or publish notices. Review each draft against the original. Use manual review if a draft fails.</p>
+<h2 id="step1">1. Run locally first</h2>
+<p>Install <a href="https://www.python.org/downloads/windows/">Python for Windows</a> with the Python launcher. Python 3.13 is already present on the laptop checked. Version 3.12 is another option if you replace -3.13 below. Download the new ZIP to Downloads. Use a short fresh path outside OneDrive, because a local .env may hold credentials. The archive already contains the kal-subah folder.</p>
+<pre><code class="language-powershell">$zip = Join-Path $HOME 'Downloads\Kal_Subah_Parent_First.zip'
+$work = 'G:\amazon hackathon\parent'
+if (Test-Path $work) { throw 'Use a fresh folder name for $work or skip extraction if already done.' }
+Expand-Archive -LiteralPath $zip -DestinationPath $work
+Set-Location (Join-Path $work 'kal-subah')
+py -0p
+py -3.13 -m venv .venv
+$py = '.\.venv\Scripts\python.exe'
+&amp; $py -m pip install --upgrade pip
+&amp; $py -m pip install -r backend\requirements.txt
+&amp; $py -m pip check
+&amp; $py scripts\run_local.py --port 8000 --open-browser
+</code></pre>
+<p>Keep that window open. On subsequent runs you can double-click Start_Kal_Subah.bat. If 8000 is reserved, use 8765 instead and substitute it below. Never forward or tunnel this local port. The loopback server grants reviewer access automatically. Close it with Ctrl+C.</p>
+<p>Open <a href="http://127.0.0.1:8000">the application</a> and <a href="http://127.0.0.1:8000/api/health">health</a>. Expect status ok, mode local and storage sqlite. In <strong>Try historical demo</strong>, select <strong>Two children, different mornings</strong>. For January 8, 2024 the Class 3 result is online and Class 9 is in person. These are archived records. In <strong>Ask &amp; Today</strong>, add two sample aliases in the same school and ask about tomorrow. An unconfirmed response is appropriate until current notices and coverage have been verified. The Hindi switch translates selected prompts and verdicts only.</p>
+<p>In every new PowerShell window, return to this folder.</p>
+<pre><code class="language-powershell">$work = 'G:\amazon hackathon\parent'
+Set-Location (Join-Path $work 'kal-subah')
+$py = '.\.venv\Scripts\python.exe'
+</code></pre>
+<h2 id="step2">2. Connect Amazon Ergo in Mumbai</h2>
+<p>The endpoint is Mumbai. Ergo requires a cross-region inference profile. From Mumbai choose <strong>global.amazon.ergo-1.0</strong>. Inference may run outside India. If India-only processing is required, leave Bedrock disabled until that requirement is addressed. Use test aliases and public notices. The parent assistant sends decision fields and approved phrase choices to Bedrock. Reviewer drafting can send the extracted document text and context. The app checks model wording against the resolved decision. A human must review any draft before publication.</p>
+<ol>
+<li>Stop the app. Open <a href="https://ap-south-1.console.aws.amazon.com/bedrock/home?region=ap-south-1">Amazon Bedrock</a>. Verify that the selector says Asia Pacific (Mumbai). Open <strong>API keys</strong> and generate a <strong>short-term</strong> key in that region. It expires with the session, at most 12 hours. Your AWS identity must have model invocation access. The key alone cannot deploy AWS services.</li>
+<li>Keep the key private. Never paste it into chat, GitHub, Vercel, a browser console or frontend/config.js. In the project folder run the following.</li>
+</ol>
+<pre><code class="language-powershell">if (!(Test-Path .env)) { Copy-Item .env.example .env }
+notepad.exe .env
+</code></pre>
+<p>Replace the file contents with these settings, substitute the key after the final equals sign, save as <strong>.env</strong> and close Notepad. An existing process environment variable takes precedence over the file. If you use authorized SDK credentials instead, omit the bearer-token line entirely.</p>
+<pre><code class="language-dotenv">APP_ENV=local
+STORE_BACKEND=sqlite
+AWS_REGION=ap-south-1
+BEDROCK_REGION=ap-south-1
+BEDROCK_MODEL_ID=global.amazon.ergo-1.0
+ASK_RATE_LIMIT_PER_MIN=5
+ASK_RATE_LIMIT_PER_HOUR=30
+AWS_BEARER_TOKEN_BEDROCK=REPLACE_WITH_SHORT_TERM_KEY
+</code></pre>
+<ol start="3">
+<li>Start the same server again. Use the project launcher because it loads .env. In a second PowerShell window run the folder commands from section 1, then the following. This requests a billable historical comparison.</li>
+</ol>
+<pre><code class="language-powershell">&amp; $py scripts\cloud_check.py http://127.0.0.1:8000 --local
+</code></pre>
+<p>Expect <strong>Validated Bedrock response</strong> and both correct outcomes. A configured badge alone cannot prove inference succeeded. The ordinary replay screen uses the local rules and does not itself test Bedrock. To turn Bedrock off, remove the key and model ID from the file and environment and restart. A key alone can automatically select Ergo.</p>
+<h2 id="step3">3. Use real notices responsibly</h2>
+<ol>
+<li>In <strong>Reviewer desk</strong>, review registered schools and sources. The example school is synthetic. The Delhi school and authority connectors are starting configurations, with no assurance the websites still work. For another school, register its exact name, district and official HTTPS source. Limit allowed hosts to the official domains you verified.</li>
+<li>Select <strong>Check this source</strong>. Check the original listing and collected documents. A successful fetch alone does not establish coverage. If unavailable, leave the decision unconfirmed. The School desk can also upload an authorized original. Instructions for staff grants are in docs/SCHOOL_PORTAL.md.</li>
+<li>Open the preserved circular. Confirm its issue date, school scope, effective dates, grade, regular class or exam, exact quoted evidence and timing. Distinguish a minimum start time from an exact reporting time. For scanned PDFs, cloud OCR uses Textract and can incur charges. Check its transcription. Use manual entry when necessary.</li>
+<li>Use guided review, preview, verify and publish. Check for withdrawals and superseding notices. Acknowledge checked coverage only after resolving gaps for the relevant authority and school. Check <strong>Sources &amp; freshness</strong>, then test the affected and unaffected grades. Never use test announcements for a real school.</li>
+<li>Local data remains in .data and the current browser. Publishing a website does not migrate your SQLite records or browser profiles. Re-register and review genuine sources on the cloud deployment. A registered school does not imply an official partnership.</li>
+</ol>
+<h2 id="step4">4. Install deployment tools and reserve your Vercel origin</h2>
+<p>Install <a href="https://nodejs.org/">Node.js LTS</a>, <a href="https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html">AWS CLI v2</a>, <a href="https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html">AWS SAM CLI</a> and <a href="https://docs.docker.com/desktop/setup/install/windows-install/">Docker Desktop</a>. Start Docker with Linux containers. Reopen PowerShell and repeat the folder commands from section 1. No GitHub repository is needed for this route.</p>
+<pre><code class="language-powershell">node --version
+npm.cmd --version
+aws --version
+sam --version
+docker version
+npm.cmd install -g vercel
+vercel.cmd login
+</code></pre>
+<p>Check that Docker shows a server as well as a client. Create a minimal placeholder in a <strong>separate</strong> directory to obtain a stable production URL before configuring Cognito. This step publishes only the placeholder. Pick a unique project name, the correct account, framework Other, root ./ and no build command.</p>
+<pre><code class="language-powershell">$landing = Join-Path $work 'landing'
+New-Item -ItemType Directory -Path $landing -ErrorAction Stop
+Set-Content -LiteralPath &quot;$landing\index.html&quot; -Encoding ascii -Value '&lt;!doctype html&gt;&lt;title&gt;Kal Subah&lt;/title&gt;&lt;h1&gt;Setup in progress&lt;/h1&gt;'
+Push-Location $landing
+vercel.cmd --prod
+Pop-Location
+</code></pre>
+<p>In Vercel, open your project's Settings and Domains. Copy the stable production domain. Use the HTTPS origin only, without a path or trailing slash. Avoid the unique per-deployment URL. Keep the same PowerShell session for sections 5–7.</p>
+<pre><code class="language-powershell">$origin = (Read-Host 'Paste your stable https://...vercel.app origin').Trim().TrimEnd('/')
+if ($origin -cnotmatch '^https://[a-z0-9][a-z0-9.-]*[a-z0-9]$') { throw 'Check the production origin' }
+</code></pre>
+<h2 id="step5">5. Deploy AWS with SAM</h2>
+<p>Use an authorized deployment role with permission to provision this template, including IAM roles. Avoid root credentials. Use <a href="https://docs.aws.amazon.com/cli/latest/reference/login/">AWS CLI login</a> for a supported console account, or your existing authenticated CLI profile. For IAM Identity Center use aws configure sso and aws sso login --profile PROFILE, then set $env:AWS_PROFILE to the profile name. Skip aws login if already authenticated. A Bedrock key in .env is unrelated to this step.</p>
+<pre><code class="language-powershell">$env:AWS_REGION = 'ap-south-1'
+$env:AWS_DEFAULT_REGION = 'ap-south-1'
+aws login --region ap-south-1
+aws sts get-caller-identity
+</code></pre>
+<p>Check the account before proceeding. If SAM cannot use an aws login session, use an authorized IAM Identity Center or role profile supported by both tools. Create a billing alert before deployment. The following assumes a fresh stack. Use the same chosen settings for updates. The template automatically appends account and region to the Cognito prefix. Choose a different prefix if you already use this one.</p>
+<pre><code class="language-powershell">$stack = 'kal-subah-mumbai'
+$prefix = 'kalsubah27'
+$parameters = @(
+  &quot;AuthDomainPrefix=$prefix&quot;
+  &quot;VercelOrigin=$origin&quot;
+  'EnableSchedules=false'
+  'BedrockModelId=global.amazon.ergo-1.0'
+  'BedrockRegion=ap-south-1'
+)
+sam validate --lint --template-file infra/template.yaml --region ap-south-1
+if ($LASTEXITCODE) { throw 'SAM validation failed' }
+sam build --template-file infra/template.yaml --use-container
+if ($LASTEXITCODE) { throw 'SAM build failed' }
+sam deploy --template-file .aws-sam/build/template.yaml --stack-name $stack --region ap-south-1 --resolve-s3 --capabilities CAPABILITY_IAM --confirm-changeset --no-fail-on-empty-changeset --parameter-overrides $parameters
+if ($LASTEXITCODE) { throw 'Review the CloudFormation events before continuing' }
+</code></pre>
+<p>Read the change set before accepting. This creates billable resources. The stack includes API Gateway, Lambda, DynamoDB with continuous backups, S3, Cognito, queues, logs, alarms and a CloudFront distribution. The Vercel workflow leaves the CloudFront site unused. Scheduled collection and email are initially disabled. The revised template handles Vercel CORS, Cognito redirects and Ergo invocation permissions. Leave BedrockInvokeResourceArns at its default for this workflow. Do not run the separate CloudFront configuration helper afterward because it can change the login URLs. No AWS key belongs in Vercel.</p>
+<h2 id="step6">6. Verify AWS before uploading the frontend</h2>
+<pre><code class="language-powershell">$raw = aws cloudformation describe-stacks --stack-name $stack --region ap-south-1 --query 'Stacks[0].Outputs' --output json
+if ($LASTEXITCODE) { throw 'Stack outputs unavailable' }
+$out = @{}
+($raw | ConvertFrom-Json) | ForEach-Object { $out[$_.OutputKey] = $_.OutputValue }
+$api = $out['ApiUrl']
+if (!$api) { throw 'ApiUrl missing' }
+Invoke-RestMethod &quot;$api/api/health&quot;
+Invoke-RestMethod &quot;$api/api/readiness&quot;
+aws dynamodb describe-table --region ap-south-1 --table-name $out['TableName'] --query 'Table.TableStatus'
+aws lambda get-function-configuration --region ap-south-1 --function-name $out['ApiFunctionName'] --query 'Environment.Variables.[STORE_BACKEND,TABLE_NAME,BEDROCK_REGION,BEDROCK_MODEL_ID]'
+&amp; $py scripts\cloud_check.py $api --origin $origin
+</code></pre>
+<p>Cloud health returns only status ok. Check for ACTIVE, dynamodb, the stack table name, ap-south-1 and global.amazon.ergo-1.0. The script checks the web origin, public API, schools, CORS preflight and an actual billable historical AI response. To test persistence separately, save a test school in a private test deployment, close the session and confirm a signed-in reviewer can retrieve it later. Readiness can remain unconfirmed until you review real sources.</p>
+<h2 id="step7">7. Publish the real frontend and enable reviewer access</h2>
+<p>Use a new output directory on every build. The generator only copies public web assets and writes the API origin and browser headers. It refuses an existing output directory so it cannot accidentally mix files. The .vercel link below points to your placeholder project.</p>
+<pre><code class="language-powershell">$site = Join-Path $work (&quot;site-&quot; + (Get-Date -Format yyyyMMddHHmmss))
+&amp; $py scripts\static_site.py $api $site
+if ($LASTEXITCODE) { throw 'Frontend generation failed' }
+if (!(Test-Path &quot;$landing\.vercel\project.json&quot;)) { throw 'Return to step 4 and link the correct project' }
+New-Item -ItemType Directory -Path &quot;$site\.vercel&quot; -ErrorAction Stop
+Copy-Item &quot;$landing\.vercel\project.json&quot; &quot;$site\.vercel\project.json&quot; -ErrorAction Stop
+Push-Location $site
+vercel.cmd --prod
+Pop-Location
+Start-Process $origin
+</code></pre>
+<p>Open the stable domain on a phone or in a private browser. Confirm that the registered school list loads, both historical grades work and no current decision appears without evidence. Sign up using your own email and verify the address. Use a password of at least 12 characters with uppercase, lowercase, a number and a symbol. In the <a href="https://ap-south-1.console.aws.amazon.com/cognito/v2/idp/user-pools?region=ap-south-1">Mumbai Cognito console</a>, locate the pool matching the stack output CognitoUserPoolId. Open the verified user and add only your trusted operator to <strong>reviewers</strong>. Sign out and sign back in for a fresh token. A normal parent must remain unable to publish notices. Configure school staff for their own school through the reviewer tools.</p>
+<p>For future updates, repeat the folder commands, restore $stack, $origin, $prefix and $landing, read the outputs again and rebuild the static folder. Redeploy SAM for changes to Python or infrastructure. Keep your active schedule and email parameter choices when updating. If your production domain changes, update VercelOrigin through SAM.</p>
+<h2 id="step8">8. Optional collection and email</h2>
+<p>Verify a sender in <a href="https://ap-south-1.console.aws.amazon.com/ses/home?region=ap-south-1">Amazon SES Mumbai</a>. In the SES sandbox verify the recipient too. Use only a consenting test address. The app also requires a signed-in user with a verified Cognito email. To enable schedules and email, replace the parameters from section 5 with the following and repeat the SAM deployment using the same built template if unchanged.</p>
+<pre><code class="language-powershell">$sender = Read-Host 'Verified SES sender address'
+$parameters = @(
+  &quot;AuthDomainPrefix=$prefix&quot;
+  &quot;VercelOrigin=$origin&quot;
+  'EnableSchedules=true'
+  'BedrockModelId=global.amazon.ergo-1.0'
+  'BedrockRegion=ap-south-1'
+  &quot;EmailFrom=$sender&quot;
+)
+sam deploy --template-file .aws-sam/build/template.yaml --stack-name $stack --region ap-south-1 --resolve-s3 --capabilities CAPABILITY_IAM --confirm-changeset --no-fail-on-empty-changeset --parameter-overrides $parameters
+</code></pre>
+<p>For a domain identity instead of an individually verified sender, supply SesIdentityArn for the authorized domain identity too. Source runs default to every 15 minutes for sources with reviewer monitoring enabled. Notification runs default to every 5 minutes. In <strong>Updates</strong>, choose <strong>Follow these updates</strong> and opt into email. A subscription establishes a baseline for today and tomorrow. It does not itself trigger a change email. On a dedicated test school, review a genuine change in attendance or time, check the previous and updated instructions, confirm delivery in the inbox and check the SES delivery status. If only schedules are wanted, omit EmailFrom on a fresh stack. Verify the deployed configuration after a change.</p>
+<h2 id="step9">9. Troubleshooting, tests and shutdown</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No school choices</td>
+<td>Check /api/schools. If using a local server, restart once and check the terminal. If deployed, check the function logs, DynamoDB and Vercel origin.</td>
+</tr>
+<tr>
+<td>Local fallback or AccessDenied</td>
+<td>Generate an unexpired Mumbai key, confirm model access and check for a stale shell variable. Restart after .env changes. For AWS check the Lambda role and organization rules on global inference. The model may also time out or produce phrasing the validator rejects.</td>
+</tr>
+<tr>
+<td>Login redirect error</td>
+<td>Use the exact stable HTTPS origin. Cognito needs a trailing slash in callback and sign-out URLs. The template adds it. CORS uses the origin without that slash.</td>
+</tr>
+<tr>
+<td>SAM fails</td>
+<td>Inspect CloudFormation Events for the first failure. Check permissions, Linux Docker, available disk space and account limits. Do not repeatedly deploy a failed stack.</td>
+</tr>
+<tr>
+<td>Site displays the placeholder</td>
+<td>Verify the domain, team, project link and that you deployed the generated site directory. Never deploy the project root.</td>
+</tr>
+<tr>
+<td>No new notices</td>
+<td>Source coverage needs successful checks and human review. Examine failed source jobs and changed website layouts. Missing evidence cannot establish attendance.</td>
+</tr>
+<tr>
+<td>Windows cannot install packages</td>
+<td>Use a fresh Python 3.13 64-bit environment, check internet and proxy settings and run pip check. The shell commands avoid activation and global pip changes.</td>
+</tr>
+</tbody>
+</table>
+<p>Run these tests from the project root. Close any existing session with real AWS credentials if you are using a separate QA environment. Browser tests start isolated servers and create synthetic records. Adjust the Chrome path if required.</p>
+<pre><code class="language-powershell">&amp; $py -m pip install -r requirements-dev.txt
+&amp; $py -m pytest -q
+&amp; .\.venv\Scripts\cfn-lint.exe -t infra/template.yaml -r ap-south-1
+$chrome = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+&amp; $py scripts\smoke_browser.py --browser $chrome --output ..\browser-results
+&amp; $py scripts\smoke_launch.py --browser $chrome --output ..\launch-results
+</code></pre>
+<p><strong>Cost and data.</strong> Use <a href="https://console.aws.amazon.com/billing/home#/budgets">AWS Budgets</a> with actual and forecast alerts. Alerts and instance-local rate limits do not cap spend. The public assistant can incur charges, so use a test account, monitor CloudWatch and set account-appropriate throttles before sharing widely. Even when idle, storage, backups and alarms may cost money. Short-term keys expire, while deployed IAM roles continue to work. Keep .env, .data, .venv and browser profiles private.</p>
+<p>Stop the local server with Ctrl+C. To pause collection, redeploy with EnableSchedules=false. To retire the cloud pilot, first export needed data, stop publishing the Vercel site and review the CloudFormation stack in Mumbai. Only if you intend to remove it, run <strong>sam delete --stack-name kal-subah-mumbai --region ap-south-1</strong> and review the prompts. Check retained S3 buckets, object versions, DynamoDB tables, Cognito pools, logs, SAM artifacts and billing separately. Deleting a frontend does not shut down an API.</p>
+<h2>References</h2>
+<ul>
+<li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html">AWS Ergo model card and supported regions</a></li>
+<li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys-generate.html">Generate a Bedrock key</a></li>
+<li><a href="https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-cli-command-reference-sam-build.html">SAM container build</a> and <a href="https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-cli-command-reference-sam-deploy.html">deploy</a></li>
+<li><a href="https://vercel.com/docs/cli/deploy">Vercel production CLI</a></li>
+<li><a href="https://docs.aws.amazon.com/ses/latest/dg/verify-addresses-and-domains.html">SES sender and recipient requirements</a></li>
+</ul>
+</article></main>
+<script>document.querySelectorAll('pre').forEach(p=>{let b=document.createElement('button');b.textContent='Copy';b.onclick=async()=>{const c=p.querySelector('code');try{await navigator.clipboard.writeText(c.textContent.trimEnd());b.textContent='Copied'}catch(e){const r=document.createRange();r.selectNodeContents(c);getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Press Ctrl+C'}setTimeout(()=>b.textContent='Copy',2200)};p.append(b)})</script></html>

@@ -1,0 +1,26 @@
+{
+  "mode": "discovery_only",
+  "started_at": "2026-12-14T18:28:53.917180+00:00",
+  "checks": [
+    {
+      "source_id": "delhi-doe",
+      "source_name": "Delhi Directorate of Education",
+      "source_url": "https://www.edudel.nic.in/mis/misadmin/frmCircular.aspx",
+      "status": "failed",
+      "error_type": "FetchError",
+      "error": "Source hostname could not be resolved",
+      "completed_at": "2026-12-14T18:28:54.089127+00:00"
+    },
+    {
+      "source_id": "mams-circulars",
+      "source_name": "MAMS official circular listing",
+      "source_url": "https://agrasenschool.com/e_circular.php",
+      "status": "failed",
+      "error_type": "FetchError",
+      "error": "Source hostname could not be resolved",
+      "completed_at": "2026-12-14T18:28:54.089292+00:00"
+    }
+  ],
+  "instructions_approved": false,
+  "note": "Listing discovery is not attendance advice or a complete historical baseline."
+}

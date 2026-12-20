@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#faf8f5">
+<meta name="description" content="A clearer school morning. Ask Kal Subah in plain English or Hinglish and see what reviewed school notices actually say, with their sources, scope and freshness.">
+<meta name="color-scheme" content="light">
+<title>Kal Subah · AI School Morning Companion</title>
+<link rel="manifest" href="./app.webmanifest">
+<link rel="apple-touch-icon" href="./assets/home192.png">
+<link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+<link rel="stylesheet" href="./styles.css?v=12">
+<script src="./config.js"></script>
+<script type="module" src="./app.js?v=13"></script>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<div class="app-shell">
+<aside class="sidebar" aria-label="Main navigation">
+<div class="sidebar-inner">
+<a class="brand" href="#today" data-route="today" aria-label="Kal Subah home">
+<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M9 30a15 15 0 0 1 30 0" fill="#b84a27"/><path d="M6 31h36M11 38h26M24 4v6M7 12l4 4M41 12l-4 4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></span>
+<span class="brand-wordmark">kal subah<span>MORNING EDITION · AI</span></span></a>
+<div class="nav-section-label" id="area-label">YOUR MORNING</div>
+<nav class="main-nav" id="main-nav" aria-label="Parent pages">
+<a href="#today" data-route="today" class="nav-link"><span data-icon="sun"></span><span>Home</span><span class="nav-dot" aria-hidden="true"></span></a>
+<a href="#children" data-route="children" class="nav-link"><span data-icon="user"></span><span>My Children</span><span class="nav-dot" aria-hidden="true"></span></a>
+<a href="#updates" data-route="updates" class="nav-link"><span data-icon="bell"></span><span>Updates</span><span id="inbox-count" class="nav-count" hidden>0</span><span class="nav-dot" aria-hidden="true"></span></a>
+</nav>
+<nav class="main-nav" id="staff-nav" aria-label="Staff pages" hidden>
+<a href="#reviewer" data-route="reviewer" class="nav-link"><span data-icon="shield"></span>Reviewer desk</a>
+<a href="#school" data-route="school" class="nav-link"><span data-icon="school"></span>School desk</a>
+<a href="#sources" data-route="sources" class="nav-link"><span data-icon="layers"></span>Sources</a>
+<a href="#today" data-route="today" class="nav-link"><span data-icon="sun"></span>Home</a>
+</nav>
+<div class="sidebar-foot"><div class="sidebar-art" aria-hidden="true"><span class="small-sun"></span><span class="hill hill-one"></span><span class="hill hill-two"></span><span class="little-house"></span></div>
+<p>Ask in plain words.<br><strong>Verified against notices.</strong></p><div class="timezone-label"><span class="status-dot"></span>All times · India Standard Time</div></div>
+</div>
+</aside>
+<div class="workspace">
+<header class="topbar"><div class="mobile-wordmark"><span data-icon="sun"></span>kal subah</div><div class="breadcrumb"><span id="area-crumb">FAMILY</span><span class="breadcrumb-divider">/</span><span id="route-name">Today</span></div><div class="topbar-actions"><span class="today-label" id="current-date"></span><button class="button button-quiet button-small" id="auth-button" type="button"><span data-icon="user"></span><span id="auth-button-label">Account</span></button></div></header>
+<div class="connection-banner" id="connection-banner" role="status" hidden></div>
+<div class="boot-message" id="boot-message" role="status"><span class="spinner"></span>Getting your morning ready…</div>
+<main class="main-content" id="main-content" tabindex="-1">
+<section id="view-today" data-view="today" aria-labelledby="today-heading" hidden></section>
+<section id="view-children" data-view="children" aria-label="My Children" hidden></section>
+<section id="view-sources" data-view="sources" aria-labelledby="sources-heading" hidden></section>
+<section id="view-updates" data-view="updates" aria-labelledby="updates-heading" hidden></section>
+<section id="view-reviewer" data-view="reviewer" aria-labelledby="reviewer-heading" hidden></section>
+<section id="view-school" data-view="school" aria-labelledby="school-heading" hidden></section>
+</main>
+<footer class="page-footer"><span class="footer-brand">kal subah</span><span>All times are in India Standard Time.</span></footer>
+</div></div>
+<div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="false"></div>
+<dialog id="app-dialog" class="app-dialog" aria-labelledby="dialog-title"><div class="dialog-body" id="dialog-body"></div></dialog>
+<noscript><div class="noscript-message">Kal Subah needs JavaScript to check notices and display their evidence. Enable JavaScript, then reload this page.</div></noscript>
+</body></html>

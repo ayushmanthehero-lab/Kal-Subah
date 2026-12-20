@@ -1,0 +1,17 @@
+.venv/
+.data/
+.env
+.env.*
+!.env.example
+.git/
+__pycache__/
+*.pyc
+*.sqlite3
+*.zip
+backend/tests/
+docs/
+infra/
+scripts/
+requirements-dev.txt
+Start_Kal_Subah.bat
+pytest.ini

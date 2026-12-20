@@ -1,0 +1,12 @@
+# Tested together on Python 3.12. Use SAM's Linux container for Lambda builds
+# from Windows/macOS; cryptography contains native platform-specific code.
+fastapi==0.141.1
+pydantic==2.13.4
+uvicorn==0.52.1
+boto3==1.44.23
+mangum==0.21.0
+pypdf==6.21.4
+PyJWT[crypto]==2.13.0
+cryptography==50.0.0
+tzdata==2026.6
+botocore[crt]==1.44.23; sys_platform == "win32"

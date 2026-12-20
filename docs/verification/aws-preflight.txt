@@ -1,0 +1,42 @@
+Kal Subah — AWS launch preflight
+Target stack: kal-subah-pilot
+Region: ap-south-1
+Mode: read-only checks; no resources will be created
+[MISSING] aws
+[MISSING] sam
+[FOUND] python3.12: Python 3.12.16
+[FOUND] boto3 for post-deployment configuration
+
+Resources declared in the reviewed template:
+   1  AWS::CloudFront::CachePolicy
+   1  AWS::CloudFront::Distribution
+   1  AWS::CloudFront::OriginAccessControl
+   1  AWS::CloudFront::ResponseHeadersPolicy
+   6  AWS::CloudWatch::Alarm
+   1  AWS::Cognito::UserPool
+   1  AWS::Cognito::UserPoolClient
+   1  AWS::Cognito::UserPoolDomain
+   1  AWS::Cognito::UserPoolGroup
+   1  AWS::DynamoDB::Table
+   4  AWS::IAM::Role
+   5  AWS::Logs::LogGroup
+   2  AWS::S3::Bucket
+   2  AWS::S3::BucketPolicy
+   2  AWS::SQS::Queue
+   1  AWS::SQS::QueuePolicy
+   4  AWS::Serverless::Function
+   1  AWS::Serverless::HttpApi
+
+Costs depend on usage. S3 storage/versioning, DynamoDB/PITR, CloudFront, API/Lambda,
+CloudWatch and Cognito can incur charges. Scanned-document OCR uses Textract;
+optional Bedrock drafts and SES email add their own usage charges when configured.
+This helper does not enable a Bedrock model, create an SES identity, send email, or create user accounts.
+
+[NOT CHECKED] AWS identity and stack existence: AWS CLI is unavailable.
+
+Preflight could not establish deployment readiness:
+ - Missing aws on PATH
+ - Missing sam on PATH
+No deployment was started. See docs/LAUNCH_ON_AWS.md for the matching setup step.
+
+Exit code: 2

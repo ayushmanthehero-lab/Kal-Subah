@@ -1,0 +1,1012 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >-
+  Kal Subah: evidence-backed school notice decisions.
+  Private static site, explicit HTTP API routes, reviewed notices, asynchronous
+  ingestion/OCR, optional model drafts, and opt-in notifications.
+
+Parameters:
+  VercelOrigin:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^https://[a-z0-9][a-z0-9.-]*[a-z0-9]$'
+    Description: Stable HTTPS frontend origin without slash. Leave empty for original CloudFront workflow.
+  AuthDomainPrefix:
+    Type: String
+    Default: kal-subah
+    MinLength: 3
+    MaxLength: 24
+    AllowedPattern: '^[a-z][a-z0-9-]*[a-z0-9]$'
+    Description: >-
+      Unique per deployment in this account/Region. Account ID and Region are
+      appended to create the Cognito hosted-login domain.
+  EnableSchedules:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: Enable only after configuring and reviewing monitored sources.
+  SourceCheckSchedule:
+    Type: String
+    Default: rate(15 minutes)
+    Description: EventBridge rate/cron expression for monitored-source checks.
+  NotificationSchedule:
+    Type: String
+    Default: rate(5 minutes)
+    Description: EventBridge rate/cron expression for live subscription decisions.
+  AutoMamsLeave:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: Allow exact MAMS grade X and XII study leave template after initial review.
+  AutoDraftNotices:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: Request a billable Bedrock draft for each new readable official web circular.
+  BedrockModelId:
+    Type: String
+    Default: ''
+    Description: >-
+      Optional Bedrock Converse-compatible model ID or inference-profile ID/ARN.
+      Empty disables AI drafts. Human review is required in every case.
+  BedrockRegion:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^[a-z]{2}(-[a-z]+)+-[0-9]+$'
+    Description: Optional Bedrock Region; defaults to this stack's Region.
+  BedrockInvokeResourceArns:
+    Type: CommaDelimitedList
+    Default: ''
+    AllowedPattern: '^$|^arn:[a-z-]+:bedrock:[a-z0-9-]*:([0-9]{12})?:(foundation-model|inference-profile|application-inference-profile)/[A-Za-z0-9._:/-]+$'
+    Description: >-
+      Optional exact Bedrock resource ARNs. Required for inference profiles: include
+      the profile ARN and every permitted backing model ARN. When empty, IAM permits
+      only the foundation-model ARN constructed from BedrockModelId and Region.
+  EmailFrom:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$'
+    Description: Optional SES-verified sender email. Empty disables application email.
+  SesIdentityArn:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^arn:[a-z-]+:ses:[a-z0-9-]+:[0-9]{12}:identity/.+$'
+    Description: >-
+      Optional verified domain/email identity ARN in this Region. If empty, the
+      exact EmailFrom identity ARN is used. No SES identity is created by the stack.
+  AlarmTopicArn:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^arn:[a-z-]+:sns:[a-z0-9-]+:[0-9]{12}:[A-Za-z0-9_-]+$'
+    Description: >-
+      Optional existing SNS topic for operational alarms. No topic subscription or
+      outbound message is created during preparation of this project.
+  LogRetentionDays:
+    Type: Number
+    Default: 14
+    AllowedValues: [1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365]
+    Description: CloudWatch log retention for application and API access logs.
+
+Conditions:
+  HasVercel: !Not [!Equals [!Ref VercelOrigin, '']]
+  GlobalErgo: !Equals [!Ref BedrockModelId, 'global.amazon.ergo-1.0']
+  SchedulesEnabled: !Equals [!Ref EnableSchedules, 'true']
+  HasBedrock: !Not [!Equals [!Ref BedrockModelId, '']]
+  HasBedrockRegion: !Not [!Equals [!Ref BedrockRegion, '']]
+  HasBedrockResources: !Not [!Equals [!Select [0, !Ref BedrockInvokeResourceArns], '']]
+  HasEmail: !Not [!Equals [!Ref EmailFrom, '']]
+  HasSesIdentity: !Not [!Equals [!Ref SesIdentityArn, '']]
+  HasAlarmTopic: !Not [!Equals [!Ref AlarmTopicArn, '']]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [x86_64]
+    CodeUri: ../backend/
+    MemorySize: 512
+    Timeout: 30
+    Environment:
+      Variables:
+        APP_ENV: aws
+        SOURCE_SCHEDULES_ENABLED: !Ref EnableSchedules
+        STORE_BACKEND: dynamodb
+        TABLE_NAME: !Ref DataTable
+        EVIDENCE_BUCKET: !Ref EvidenceBucket
+        JOB_QUEUE_URL: !Ref JobQueue
+        ALLOW_LOCAL_AUTH: '0'
+        AUTO_MAMS_LEAVE: !Ref AutoMamsLeave
+        AUTO_DRAFT_NOTICES: !Ref AutoDraftNotices
+        BEDROCK_MODEL_ID: !Ref BedrockModelId
+        BEDROCK_REGION: !If [HasBedrockRegion, !Ref BedrockRegion, !Ref 'AWS::Region']
+        COGNITO_USER_POOL_ID: !Ref UserPool
+        COGNITO_CLIENT_ID: !Ref UserPoolClient
+        COGNITO_DOMAIN: !Sub 'https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com'
+        CORS_ORIGINS: !If
+          - HasVercel
+          - !Sub 'https://${WebsiteDistribution.DomainName},${VercelOrigin}'
+          - !Sub 'https://${WebsiteDistribution.DomainName}'
+        EMAIL_FROM: !Ref EmailFrom
+
+Resources:
+  DataTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+      Tags:
+        - Key: Application
+          Value: KalSubah
+      # payload (encoded JSON) and version (number) are ordinary attributes, not keys.
+      # Source freshness is evaluated in application code; it never depends on TTL.
+
+  EvidenceBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: AbortIncompleteUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 7
+
+  EvidenceBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref EvidenceBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: RequireTLS
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource:
+              - !GetAtt EvidenceBucket.Arn
+              - !Sub '${EvidenceBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  DeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+
+  JobQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      # Worker timeout is 300 seconds; visibility is 6 x timeout, with no batch window.
+      VisibilityTimeout: 1800
+      ReceiveMessageWaitTimeSeconds: 20
+      MessageRetentionPeriod: 345600
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt DeadLetterQueue.Arn
+        maxReceiveCount: 5
+
+  JobQueuePolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues:
+        - !Ref JobQueue
+        - !Ref DeadLetterQueue
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: RequireTLS
+            Effect: Deny
+            Principal: '*'
+            Action: sqs:*
+            Resource:
+              - !GetAtt JobQueue.Arn
+              - !GetAtt DeadLetterQueue.Arn
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      UserPoolTier: LITE
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      UsernameConfiguration:
+        CaseSensitive: false
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: false
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          TemporaryPasswordValidityDays: 1
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: verified_email
+            Priority: 1
+      UserAttributeUpdateSettings:
+        AttributesRequireVerificationBeforeUpdate: [email]
+      MfaConfiguration: 'OFF'
+      EmailConfiguration:
+        EmailSendingAccount: COGNITO_DEFAULT
+      VerificationMessageTemplate:
+        DefaultEmailOption: CONFIRM_WITH_CODE
+        EmailSubject: Verify your Kal Subah account
+        EmailMessage: 'Your Kal Subah verification code is {####}.'
+
+  ReviewersGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      UserPoolId: !Ref UserPool
+      GroupName: reviewers
+      Description: >-
+        Trusted adults who review source scope, evidence, dates, and relationships
+        before publishing a school notice. No user receives this group automatically.
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: kal-subah-browser
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email, profile, aws.cognito.signin.user.admin]
+      SupportedIdentityProviders: [COGNITO]
+      # Two-phase setup avoids a CloudFront -> API -> user-client -> CloudFront cycle.
+      # scripts/aws_configure.py updates these to the deployed HTTPS origin afterward.
+      CallbackURLs:
+        - !If [HasVercel, !Sub '${VercelOrigin}/', 'http://localhost:8000/']
+      LogoutURLs:
+        - !If [HasVercel, !Sub '${VercelOrigin}/', 'http://localhost:8000/']
+      DefaultRedirectURI: !If [HasVercel, !Sub '${VercelOrigin}/', 'http://localhost:8000/']
+      ExplicitAuthFlows: [ALLOW_USER_SRP_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      AccessTokenValidity: 15
+      IdTokenValidity: 15
+      RefreshTokenValidity: 1
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+      AuthSessionValidity: 3
+      ReadAttributes: [email, email_verified]
+      WriteAttributes: [email]
+
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref UserPool
+      Domain: !Sub '${AuthDomainPrefix}-${AWS::AccountId}-${AWS::Region}'
+      ManagedLoginVersion: 1
+
+  WebsiteBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  WebsiteOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${AuthDomainPrefix}-${AWS::AccountId}-${AWS::Region}-oac'
+        Description: Signed CloudFront requests to the private Kal Subah static bucket
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  WebsiteCachePolicy:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name: !Sub '${AuthDomainPrefix}-${AWS::AccountId}-${AWS::Region}-short-cache'
+        Comment: >-
+          Static files are not content-hashed. Honor Cache-Control with min TTL zero;
+          config.js is published no-store and ordinary assets use short caching.
+        MinTTL: 0
+        DefaultTTL: 60
+        MaxTTL: 300
+        ParametersInCacheKeyAndForwardedToOrigin:
+          EnableAcceptEncodingGzip: true
+          EnableAcceptEncodingBrotli: true
+          CookiesConfig:
+            CookieBehavior: none
+          HeadersConfig:
+            HeaderBehavior: none
+          QueryStringsConfig:
+            QueryStringBehavior: none
+
+  WebsiteResponseHeaders:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub '${AuthDomainPrefix}-${AWS::AccountId}-${AWS::Region}-security'
+        SecurityHeadersConfig:
+          ContentTypeOptions:
+            Override: true
+          FrameOptions:
+            FrameOption: DENY
+            Override: true
+          ReferrerPolicy:
+            ReferrerPolicy: no-referrer
+            Override: true
+          StrictTransportSecurity:
+            AccessControlMaxAgeSec: 31536000
+            IncludeSubdomains: true
+            Preload: false
+            Override: true
+          ContentSecurityPolicy:
+            # The API hostname pattern avoids an API/CORS/distribution dependency cycle.
+            # It permits only this Region's API Gateway endpoints, not arbitrary origins.
+            ContentSecurityPolicy: !Sub >-
+              default-src 'self'; base-uri 'self'; object-src 'none';
+              frame-ancestors 'none'; script-src 'self'; style-src 'self';
+              font-src 'self'; img-src 'self' data:;
+              connect-src 'self' https://*.execute-api.${AWS::Region}.${AWS::URLSuffix}
+              https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com;
+              form-action 'self'; upgrade-insecure-requests
+            Override: true
+        CustomHeadersConfig:
+          Items:
+            - Header: Permissions-Policy
+              Value: 'camera=(), microphone=(), geolocation=()'
+              Override: true
+
+  WebsiteDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: Kal Subah static application; no private data is cached here
+        Enabled: true
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        PriceClass: PriceClass_200
+        Origins:
+          - Id: PrivateWebsite
+            DomainName: !GetAtt WebsiteBucket.RegionalDomainName
+            OriginAccessControlId: !Ref WebsiteOriginAccessControl
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: PrivateWebsite
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD, OPTIONS]
+          CachedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: !Ref WebsiteCachePolicy
+          ResponseHeadersPolicyId: !Ref WebsiteResponseHeaders
+        ViewerCertificate:
+          CloudFrontDefaultCertificate: true
+        # Views use URL fragments. Do not rewrite missing JS/config objects to index.html.
+
+  WebsiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref WebsiteBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: OnlyThisCloudFrontDistribution
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub '${WebsiteBucket.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${WebsiteDistribution}'
+          - Sid: RequireTLS
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource:
+              - !GetAtt WebsiteBucket.Arn
+              - !Sub '${WebsiteBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/kal-subah/${AWS::StackName}/api'
+      RetentionInDays: !Ref LogRetentionDays
+  WorkerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/kal-subah/${AWS::StackName}/worker'
+      RetentionInDays: !Ref LogRetentionDays
+  ScheduleLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/kal-subah/${AWS::StackName}/source-schedule'
+      RetentionInDays: !Ref LogRetentionDays
+  NotificationLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/kal-subah/${AWS::StackName}/notifications'
+      RetentionInDays: !Ref LogRetentionDays
+  ApiAccessLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/kal-subah/${AWS::StackName}/http-access'
+      RetentionInDays: !Ref LogRetentionDays
+
+  ApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ApiResources
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt ApiLogGroup.Arn
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                  - dynamodb:PutItem
+                  - dynamodb:DeleteItem
+                Resource: !GetAtt DataTable.Arn
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject]
+                Resource: !Sub '${EvidenceBucket.Arn}/evidence/*'
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt JobQueue.Arn
+        - !If
+          - HasBedrock
+          - PolicyName: ParentAssistantBedrock
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Action: bedrock:InvokeModel
+                  Resource: !Sub
+                    - 'arn:${AWS::Partition}:bedrock:${ModelRegion}:${AWS::AccountId}:project/default'
+                    - ModelRegion: !If [HasBedrockRegion, !Ref BedrockRegion, !Ref 'AWS::Region']
+                - Effect: Allow
+                  Action: bedrock:InvokeModel
+                  Resource: !If
+                    - HasBedrockResources
+                    - !Ref BedrockInvokeResourceArns
+                    - !If
+                      - GlobalErgo
+                      - - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.amazon.ergo-1.0'
+                        - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/amazon.ergo-1.0'
+                        - !Sub 'arn:${AWS::Partition}:bedrock:::foundation-model/amazon.ergo-1.0'
+                      - - !Sub
+                          - 'arn:${AWS::Partition}:bedrock:${ModelRegion}::foundation-model/${BedrockModelId}'
+                          - ModelRegion: !If [HasBedrockRegion, !Ref BedrockRegion, !Ref 'AWS::Region']
+                - !If
+                  - HasBedrockResources
+                  - Effect: Allow
+                    Action: bedrock:GetInferenceProfile
+                    Resource: !Ref BedrockInvokeResourceArns
+                  - !Ref AWS::NoValue
+          - !Ref AWS::NoValue
+      # GetUser with the caller's Cognito access token is token-authorized, not IAM.
+      # Deliberately no ses:SendEmail permission on the API role.
+
+  WorkerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: IngestionResources
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt WorkerLogGroup.Arn
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                  - dynamodb:PutItem
+                Resource: !GetAtt DataTable.Arn
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject]
+                Resource: !Sub '${EvidenceBucket.Arn}/evidence/*'
+              - Effect: Allow
+                Action:
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:GetQueueAttributes
+                  - sqs:SendMessage
+                Resource: !GetAtt JobQueue.Arn
+              - Effect: Allow
+                Action: [textract:StartDocumentTextDetection, textract:GetDocumentTextDetection]
+                # These Textract operations do not support resource-level IAM ARNs.
+                # S3 access remains limited to the evidence bucket above. No SNS role is used.
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: !Ref AWS::Region
+        - !If
+          - HasBedrock
+          - PolicyName: ExplicitModelDrafts
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Action: bedrock:InvokeModel
+                  Resource: !Sub
+                    - 'arn:${AWS::Partition}:bedrock:${ModelRegion}:${AWS::AccountId}:project/default'
+                    - ModelRegion: !If [HasBedrockRegion, !Ref BedrockRegion, !Ref 'AWS::Region']
+                - Effect: Allow
+                  Action: bedrock:InvokeModel
+                  Resource: !If
+                    - HasBedrockResources
+                    - !Ref BedrockInvokeResourceArns
+                    - !If
+                      - GlobalErgo
+                      - - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/global.amazon.ergo-1.0'
+                        - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/amazon.ergo-1.0'
+                        - !Sub 'arn:${AWS::Partition}:bedrock:::foundation-model/amazon.ergo-1.0'
+                      - - !Sub
+                          - 'arn:${AWS::Partition}:bedrock:${ModelRegion}::foundation-model/${BedrockModelId}'
+                          - ModelRegion: !If [HasBedrockRegion, !Ref BedrockRegion, !Ref 'AWS::Region']
+                - !If
+                  - HasBedrockResources
+                  - Effect: Allow
+                    Action: bedrock:GetInferenceProfile
+                    Resource: !Ref BedrockInvokeResourceArns
+                  - !Ref AWS::NoValue
+          - !Ref AWS::NoValue
+
+  ScheduleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: SourceScheduleResources
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt ScheduleLogGroup.Arn
+              - Effect: Allow
+                # Transactions authorize each Put via dynamodb:PutItem; there is
+                # no standalone dynamodb:TransactWriteItems IAM action.
+                Action: [dynamodb:GetItem, dynamodb:Query, dynamodb:PutItem]
+                Resource: !GetAtt DataTable.Arn
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt JobQueue.Arn
+
+  NotificationRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: NotificationResources
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt NotificationLogGroup.Arn
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                  - dynamodb:PutItem
+                Resource: !GetAtt DataTable.Arn
+        - !If
+          - HasEmail
+          - PolicyName: OptInEmailOnly
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Action: ses:SendEmail
+                  Resource: !If
+                    - HasSesIdentity
+                    - !Ref SesIdentityArn
+                    - !Sub 'arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/${EmailFrom}'
+                  Condition:
+                    StringEquals:
+                      ses:FromAddress: !Ref EmailFrom
+          - !Ref AWS::NoValue
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+      Description: Explicit public decision routes and Cognito-protected account/reviewer routes
+      AccessLogSettings:
+        DestinationArn: !GetAtt ApiAccessLogGroup.Arn
+        Format: >-
+          {"requestId":"$context.requestId","route":"$context.routeKey",
+          "status":"$context.status","bytes":"$context.responseLength",
+          "time":"$context.requestTimeEpoch"}
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 10
+        ThrottlingBurstLimit: 20
+        DetailedMetricsEnabled: false
+      CorsConfiguration:
+        AllowOrigins:
+          - !Sub 'https://${WebsiteDistribution.DomainName}'
+          - !If [HasVercel, !Ref VercelOrigin, !Ref 'AWS::NoValue']
+        AllowMethods: [GET, POST, PUT, DELETE, OPTIONS]
+        AllowHeaders: [authorization, content-type]
+        AllowCredentials: false
+        MaxAge: 300
+      Auth:
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: '$request.header.Authorization'
+            JwtConfiguration:
+              issuer: !Sub 'https://cognito-idp.${AWS::Region}.${AWS::URLSuffix}/${UserPool}'
+              audience:
+                - !Ref UserPoolClient
+      # No $default integration and no unauthenticated catch-all route.
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: kal_subah.api.handler
+      Role: !GetAtt ApiRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref ApiLogGroup
+        LogFormat: JSON
+      Events:
+        Health:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Path: /api/health, Method: GET}
+        Config:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Path: /api/config, Method: GET}
+        Schools:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Path: /api/schools, Method: GET}
+        Sources:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Path: /api/sources, Method: GET}
+        Readiness:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Path: /api/readiness, Method: GET}
+        Notices:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Path: /api/notices, Method: GET}
+        Scenarios:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Path: /api/scenarios, Method: GET}
+        Decisions:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Path: /api/decisions, Method: POST}
+        Compare:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Path: /api/compare, Method: POST}
+        FamilyPreview:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Path: /api/family/preview, Method: POST}
+        Ask:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Path: /api/ask, Method: POST}
+        Reviewer:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: '/api/admin/{proxy+}'
+            Method: ANY
+            Auth:
+              Authorizer: CognitoJwt
+              AuthorizationScopes: [aws.cognito.signin.user.admin]
+        Account:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: '/api/me/{proxy+}'
+            Method: ANY
+            Auth:
+              Authorizer: CognitoJwt
+              AuthorizationScopes: [aws.cognito.signin.user.admin]
+        SchoolStaff:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: '/api/staff/{proxy+}'
+            Method: ANY
+            Auth:
+              Authorizer: CognitoJwt
+              AuthorizationScopes: [aws.cognito.signin.user.admin]
+
+  WorkerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: kal_subah.worker.handler
+      Role: !GetAtt WorkerRole.Arn
+      Timeout: 300
+      MemorySize: 1024
+      EphemeralStorage:
+        Size: 512
+      LoggingConfig:
+        LogGroup: !Ref WorkerLogGroup
+        LogFormat: JSON
+      Events:
+        Jobs:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt JobQueue.Arn
+            BatchSize: 1
+            MaximumBatchingWindowInSeconds: 0
+            FunctionResponseTypes: [ReportBatchItemFailures]
+            ScalingConfig:
+              MaximumConcurrency: 2
+
+  SourceScheduleFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: kal_subah.worker.schedule_handler
+      Role: !GetAtt ScheduleRole.Arn
+      Timeout: 60
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 900
+        MaximumRetryAttempts: 2
+      LoggingConfig:
+        LogGroup: !Ref ScheduleLogGroup
+        LogFormat: JSON
+      Events:
+        CheckSources:
+          Type: Schedule
+          Properties:
+            Schedule: !Ref SourceCheckSchedule
+            Enabled: !If [SchedulesEnabled, true, false]
+            Description: Queue a bounded check for each configured source; approval remains manual
+            RetryPolicy:
+              MaximumEventAgeInSeconds: 900
+              MaximumRetryAttempts: 2
+
+  NotificationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: kal_subah.worker.notifications_handler
+      Role: !GetAtt NotificationRole.Arn
+      Timeout: 120
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 300
+        MaximumRetryAttempts: 0
+      LoggingConfig:
+        LogGroup: !Ref NotificationLogGroup
+        LogFormat: JSON
+      Events:
+        NotifyChanges:
+          Type: Schedule
+          Properties:
+            Schedule: !Ref NotificationSchedule
+            Enabled: !If [SchedulesEnabled, true, false]
+            Description: Refresh live subscriptions and send optional verified-email updates
+            RetryPolicy:
+              MaximumEventAgeInSeconds: 300
+              MaximumRetryAttempts: 0
+
+  DeadLetterAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: A source-ingestion job exhausted its retries; inspect and repair before redrive.
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt DeadLetterQueue.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [HasAlarmTopic, [!Ref AlarmTopicArn], !Ref 'AWS::NoValue']
+  QueueAgeAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Ingestion backlog is more than 15 minutes old; source status can become stale.
+      Namespace: AWS/SQS
+      MetricName: ApproximateAgeOfOldestMessage
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt JobQueue.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 900
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [HasAlarmTopic, [!Ref AlarmTopicArn], !Ref 'AWS::NoValue']
+  ApiErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: API Lambda errors. HTTP validation/permission responses are not Lambda errors.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref ApiFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [HasAlarmTopic, [!Ref AlarmTopicArn], !Ref 'AWS::NoValue']
+  WorkerErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Worker invocation failed; item failures also require queue/DLQ monitoring.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref WorkerFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [HasAlarmTopic, [!Ref AlarmTopicArn], !Ref 'AWS::NoValue']
+  SourceScheduleErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Source scheduler failed; source health must not be inferred from schedule existence.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref SourceScheduleFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [HasAlarmTopic, [!Ref AlarmTopicArn], !Ref 'AWS::NoValue']
+  NotificationErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Subscription/notification run failed; check notification records and SES status.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref NotificationFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [HasAlarmTopic, [!Ref AlarmTopicArn], !Ref 'AWS::NoValue']
+
+Outputs:
+  ApiUrl:
+    Description: Base URL; append /api/health or another explicit route
+    Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+  WebsiteUrl:
+    Description: HTTPS origin; add a trailing slash for Cognito callback/logout URLs
+    Value: !Sub 'https://${WebsiteDistribution.DomainName}'
+  WebsiteBucketName:
+    Value: !Ref WebsiteBucket
+  CloudFrontDistributionId:
+    Value: !Ref WebsiteDistribution
+  CognitoUserPoolId:
+    Value: !Ref UserPool
+  CognitoUserPoolClientId:
+    Value: !Ref UserPoolClient
+  CognitoHostedUiUrl:
+    Value: !Sub 'https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com'
+  CognitoRegion:
+    Value: !Ref AWS::Region
+  ReviewerGroupName:
+    Value: !Ref ReviewersGroup
+  TableName:
+    Value: !Ref DataTable
+  EvidenceBucketName:
+    Value: !Ref EvidenceBucket
+  JobQueueUrl:
+    Value: !Ref JobQueue
+  JobQueueArn:
+    Value: !GetAtt JobQueue.Arn
+  DeadLetterQueueUrl:
+    Value: !Ref DeadLetterQueue
+  DeadLetterQueueArn:
+    Value: !GetAtt DeadLetterQueue.Arn
+  ApiFunctionName:
+    Value: !Ref ApiFunction
+  WorkerFunctionName:
+    Value: !Ref WorkerFunction
+  SourceScheduleFunctionName:
+    Value: !Ref SourceScheduleFunction
+  NotificationFunctionName:
+    Value: !Ref NotificationFunction
+  SchedulesEnabled:
+    Value: !Ref EnableSchedules
+  ApiLogGroupName:
+    Value: !Ref ApiLogGroup
+  WorkerLogGroupName:
+    Value: !Ref WorkerLogGroup
+  NotificationLogGroupName:
+    Value: !Ref NotificationLogGroup

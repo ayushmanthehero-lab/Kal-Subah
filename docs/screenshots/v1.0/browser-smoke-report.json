@@ -1,0 +1,86 @@
+{
+  "passed": true,
+  "checks": [
+    "Desktop and 390px onboarding: no overflow, usable date, all navigation visible",
+    "Two local aliases persist; real live checks stay unknown; exam/date updates send no aliases",
+    "Local alias editing, removal and native confirmation dialog",
+    "Offline refresh fails visibly, labels the previous answer, and recovers",
+    "All 9 historical scenarios render API results, fixed cutoff, details and mobile",
+    "Historical replay creates no live inbox records; subscriptions add/remove; local email disabled",
+    "Reviewer tabs support keyboard arrows, Home and End with persistent focus",
+    "School/source registration, literal filters, scheduled opt-in and refreshed family choices",
+    "Preserved original download, checked transcription, malformed JSON and unconfigured AI errors",
+    "Optimistic-version warning, review approval, audited reopen and rejection through real APIs",
+    "All five views fit 390px; audit renders; no JavaScript or strict-CSP errors"
+  ],
+  "check_count": 11,
+  "replays": [
+    {
+      "id": "delhi-withdrawal",
+      "status": "unknown",
+      "attendance": "unknown",
+      "headline": "We cannot confirm this activity yet"
+    },
+    {
+      "id": "delhi-primary-online",
+      "status": "confirmed",
+      "attendance": "remote",
+      "headline": "Online classes confirmed"
+    },
+    {
+      "id": "delhi-start-bound",
+      "status": "confirmed",
+      "attendance": "physical",
+      "headline": "Physical classes confirmed"
+    },
+    {
+      "id": "timing-conflict",
+      "status": "conflict",
+      "attendance": "unknown",
+      "headline": "Instructions conflict \u2014 confirm with the school"
+    },
+    {
+      "id": "exam-exception",
+      "status": "confirmed",
+      "attendance": "physical",
+      "headline": "In-person exam attendance confirmed"
+    },
+    {
+      "id": "partial-replacement",
+      "status": "confirmed",
+      "attendance": "physical",
+      "headline": "Physical classes confirmed"
+    },
+    {
+      "id": "stale-source",
+      "status": "stale",
+      "attendance": "unknown",
+      "headline": "The latest status could not be verified"
+    },
+    {
+      "id": "unreviewed-update",
+      "status": "unknown",
+      "attendance": "unknown",
+      "headline": "We cannot confirm this activity yet"
+    },
+    {
+      "id": "source-outage",
+      "status": "stale",
+      "attendance": "unknown",
+      "headline": "The latest status could not be verified"
+    }
+  ],
+  "uncaught_js_errors": [],
+  "expected_console_errors": 2,
+  "screenshots": [
+    "family-desktop.png",
+    "replay-desktop.png",
+    "replay-mobile.png",
+    "reviewer-audit.png",
+    "reviewer-desktop.png",
+    "sources-desktop.png",
+    "today-desktop.png",
+    "today-mobile.png"
+  ],
+  "scope": "Local isolated SQLite UI. Synthetic review data. No AWS service verification."
+}

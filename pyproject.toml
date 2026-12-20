@@ -1,0 +1,8 @@
+[project]
+name = "kal-subah"
+version = "1.1.0"
+description = "Kal Subah — AI-first, evidence-backed school morning companion powered by Amazon Bedrock Ergo-1.0"
+requires-python = ">=3.12"
+
+[tool.vercel]
+entrypoint = "app:app"

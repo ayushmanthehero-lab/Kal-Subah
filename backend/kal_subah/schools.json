@@ -1,0 +1,105 @@
+[
+  {
+    "id": "dps-rkp",
+    "name": "Delhi Public School, RK Puram",
+    "district": "Delhi",
+    "state": "Delhi",
+    "aliases": [
+      "DPS RK Puram",
+      "DPS R K Puram",
+      "DPS RKP",
+      "Delhi Public School R K Puram",
+      "Delhi Public School RK Puram",
+      "DPSRKPuram",
+      "D.P.S. R.K. Puram",
+      "D.P.S. RK Puram"
+    ],
+    "home": "https://dpsrkp.net/",
+    "authority": "delhi-doe",
+    "seeds": {
+      "Notices": "/category/notices/",
+      "Circulars": "/category/cbse-circulars/",
+      "Calendar": "/calendar/"
+    },
+    "min_grade": 6,
+    "alternatives": [
+      "dps-eok",
+      "dps-vv"
+    ]
+  },
+  {
+    "id": "dps-mathura-road",
+    "name": "Delhi Public School, Mathura Road",
+    "district": "Delhi",
+    "state": "Delhi",
+    "aliases": [
+      "DPS Mathura Road",
+      "DPS Mathura Rd",
+      "Delhi Public School Mathura Rd"
+    ],
+    "home": "https://www.dpsmathuraroad.org/",
+    "authority": "delhi-doe",
+    "seeds": {
+      "Exams": "/assignments-and-assessments.php",
+      "Calendar": "/school-calendar.php",
+      "Timings": "/school-timings.php"
+    }
+  },
+  {
+    "id": "modern-barakhamba",
+    "name": "Modern School, Barakhamba Road",
+    "district": "Delhi",
+    "state": "Delhi",
+    "aliases": [
+      "Modern School Barakhamba",
+      "Modern School Barakhamba Rd",
+      "MSBK",
+      "Modern Barakhamba"
+    ],
+    "home": "https://modernschool.net/",
+    "authority": "delhi-doe",
+    "seeds": {
+      "Notices": "/notice-board.php"
+    }
+  },
+  {
+    "id": "dps-eok",
+    "name": "Delhi Public School, East of Kailash",
+    "district": "Delhi",
+    "state": "Delhi",
+    "aliases": [
+      "DPS East of Kailash",
+      "DPS EOK",
+      "DPSEOK"
+    ],
+    "authority": "delhi-doe",
+    "home": "https://dpseok.net/",
+    "seeds": {
+      "Notices": "/category/notices/"
+    },
+    "max_grade": 5,
+    "alternatives": [
+      "dps-rkp"
+    ]
+  },
+  {
+    "id": "dps-vv",
+    "name": "Delhi Public School, Vasant Vihar",
+    "district": "Delhi",
+    "state": "Delhi",
+    "aliases": [
+      "DPS Vasant Vihar",
+      "DPS VV",
+      "DPSVV"
+    ],
+    "authority": "delhi-doe",
+    "home": "https://dpsvv.com/",
+    "seeds": {
+      "Notices": "/notices.php"
+    },
+    "max_grade": 5,
+    "alternatives": [
+      "dps-rkp"
+    ]
+  }
+]

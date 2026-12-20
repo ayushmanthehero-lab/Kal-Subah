@@ -1,0 +1,11 @@
+{
+  "project": "Kal Subah?",
+  "version": "1.1.0",
+  "timezone": "Asia/Kolkata",
+  "purpose": "Independent implementation of a school-notice decision and review workflow",
+  "historical_data": "2024 public documents with explicitly simulated replay observation metadata; separate synthetic engineering scenarios",
+  "deployment": "AWS infrastructure supplied; no claim of deployment to a user's AWS account",
+  "release_kind": "Launch candidate for an independent public-source pilot",
+  "live_sources": "Connectors configured for public Delhi sources; runtime collection and reviewer acceptance are required",
+  "visual_validation": "18 local Chrome checks passed. See docs/verification and docs/QA_MUMBAI.md."
+}

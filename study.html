@@ -1,0 +1,14 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kal Subah parent study</title>
+<style>body{max-width:640px;margin:6vh auto;padding:20px;background:#fffbf3;color:#163744;font:18px/1.5 system-ui}button,input,textarea{padding:12px;margin:6px;font:inherit}button{background:#165754;color:white;border:0;border-radius:10px}textarea{width:90%}</style>
+<h1>Who travels to school?</h1><p>Facilitator worksheet · January 8, 2024. Use anonymous participants. Compare the <a target="_blank" href="https://agrasenschool.com/upload/circulars/86721704655024.pdf">school notice</a> with historical replay. Alternate which task comes first.</p>
+<p>Pair A · Classes 3 and 9. Pair B · Classes 4 and 8. The younger child joins online and the older attends in person. Keep the answer key out of view.</p>
+<div id=tasks></div><textarea id=feedback placeholder="Anonymous feedback"></textarea><button id=save>Save participant locally</button><p id=stats></p><button id=download>Export JSON</button>
+<script>
+let rows=JSON.parse(localStorage.ksStudy||"[]"),trial={},running=false;
+function report(){let a=rows.filter(r=>r.paper.correct&&r.app.correct).map(r=>r.paper.seconds-r.app.seconds).sort((a,b)=>a-b),n=a.length;
+stats.textContent=rows.length+" participants / "+n+" correct pairs"+(n?" / median seconds saved "+((a[(n-1)>>1]+a[n>>1])/2).toFixed(1):"")}
+for(let name of ["paper","app"]){let b=document.createElement("button"),c=document.createElement("input"),start;c.type="checkbox";b.textContent="Start "+name;tasks.append(b,c,"Both correct",document.createElement("br"));
+b.onclick=()=>{if(start==null){if(running)return;running=true;start=performance.now();b.textContent="Stop "+name}else{trial[name]={seconds:(performance.now()-start)/1000};b.textContent=name+" "+trial[name].seconds.toFixed(1)+" s";b.disabled=true;running=false}};c.id=name}
+save.onclick=()=>{if(!trial.paper||!trial.app)return alert("Finish both tasks");for(let k of ["paper","app"])trial[k].correct=document.getElementById(k).checked;rows.push({...trial,feedback:feedback.value});localStorage.ksStudy=JSON.stringify(rows);location.reload()};
+download.onclick=()=>{let a=document.createElement("a");a.download="study.json";a.href=URL.createObjectURL(new Blob([JSON.stringify(rows)]));a.click()};report()
+</script>

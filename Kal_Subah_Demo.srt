@@ -1,0 +1,31 @@
+1
+00:00:00,300 --> 00:00:04,000
+One winter morning, two children. Who needs to travel to school?
+
+2
+00:00:04,100 --> 00:00:11,900
+Save each child's school and class. These are sample profiles.
+
+3
+00:00:12,000 --> 00:00:18,000
+Local run. Without current evidence, neither child gets a travel instruction.
+
+4
+00:00:18,200 --> 00:00:23,400
+Historical replay | 8 January 2024. Class 3 joins online.
+
+5
+00:00:23,500 --> 00:00:28,600
+Same school, same date. Class 9 attends in person.
+
+6
+00:00:28,700 --> 00:00:33,900
+Test scenario | A revised time can leave attendance unchanged.
+
+7
+00:00:34,000 --> 00:00:39,000
+Test scenario | An overdue source needs a fresh check.
+
+8
+00:00:39,100 --> 00:00:43,900
+Check source freshness before relying on an answer.
