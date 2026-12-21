@@ -63,19 +63,49 @@ The recorded walkthrough follows one family from setup to the next morning. The 
 
 An annual calendar and a weekly timetable give parents a starting point even when the school has issued no new circular. A dated exception can change that plan. An exam needs its own check, since it may follow different instructions from regular classes.
 
-```mermaid
-flowchart TD
-    A["Child, campus, date and activity"] --> B["Read timetable and calendar"]
-    A --> C["Find matching school and authority notices"]
-    B --> D["Compare dates, grades, exceptions and revisions"]
-    C --> D
-    D --> E{"Reviewed instruction resolves this activity?"}
-    E -->|Yes| F{"Cedar permits confirmation?"}
-    F -->|Yes| G["Confirmed decision with evidence"]
-    E -->|No| H["Show the plan if available and flag uncertainty"]
-    F -->|No| H
+### Decision-making workflow
+
+| Step | Process | Purpose |
+|:---:|:---|:---|
+| 👨‍👩‍👧‍👦 **01** | Identify the child | Match the school, campus, class, date and activity |
+| 📅 **02** | Read schedules | Retrieve the academic calendar and weekly timetable |
+| 📄 **03** | Collect official notices | Check school circulars and education department announcements |
+| 🧠 **04** | Interpret documents | Use Amazon Bedrock to assist with extracting relevant instructions |
+| 🔍 **05** | Cross-check evidence | Compare dates, grades, exceptions, conflicts and revisions |
+| 🛡️ **06** | Apply AWS Cedar policies | Verify whether the decision meets confirmation requirements |
+| ✅ **07** | Deliver the answer | Display a personalized decision with supporting evidence |
+
+### Possible decision outcomes
+
+| 🟢 Confirmed | 🟡 Planned | 🔴 Unconfirmed |
+|:---:|:---:|:---:|
+| Current, reviewed instructions are available | A timetable or calendar provides an expected schedule | Evidence is missing, conflicting or outdated |
+| Applicable evidence passes Cedar checks | Official confirmation remains pending | Confirmation requirements are incomplete |
+| Display the confirmed decision and supporting sources | Display the expected schedule with appropriate qualifications | Explain the uncertainty and recommend checking with the school |
+
+### Evidence verification using AWS Cedar
+
+The application uses **Cedar**, an AWS open-source policy language, through `cedarpy` to enforce confirmation requirements.
+
+```cedar
+permit(principal, action == Action::"publishConfirmed", resource)
+when { context.confirmed && context.fresh && context.cited && context.matched };
 ```
 
+The policy evaluates four mandatory conditions.
+
+| Condition | Requirement |
+|:---|:---|
+| `context.confirmed` | The decision engine has established a confirmed instruction |
+| `context.fresh` | Source coverage is current |
+| `context.cited` | Every evidence item contains a quotation and an HTTPS source |
+| `context.matched` | At least one applicable official notice has been matched |
+
+If any required condition fails, the application withholds the confirmed decision.
+
+> **Reliability principle**
+>
+> AI assists with understanding school documents. Evidence validation and Cedar policies determine whether the application can display a confirmed decision. An unavailable circular does not automatically mean that school is open or closed.
 **Planned** means the schedule gives the family a reasonable expectation. **Confirmed** means a reviewed decision has also passed the release checks. If coverage is incomplete, sources disagree or a relevant exception remains unresolved, the parent can inspect the evidence and check with the school.
 
 The application uses **Cedar**, an AWS open-source policy language, through `cedarpy`. The release rule is small enough to inspect directly.
@@ -89,23 +119,78 @@ The application supplies these four facts. The decision must already be confirme
 
 ## Where AWS fits
 
-Vercel serves the parent experience. AWS runs scheduled collection and private queries in the Mumbai region. The school scan continues when the parent's browser is closed.
+Kal Subah uses a serverless AWS architecture to automate school document collection, AI-powered interpretation, evidence verification and personalized school planning.
 
-```mermaid
-flowchart TD
-    T["EventBridge hourly schedule"] --> Q["SQS work queue"]
-    Q --> W["Worker Lambda"]
-    W -->|Read| S["Official public school and Delhi DoE pages"]
-    W -->|Scanned pages| X["Amazon Textract"]
-    X -->|Text for review| W
-    W -->|Document review| B["Amazon Bedrock · Ergo 1.0"]
-    W -->|Store documents and results| F["Private Amazon S3 storage"]
-    P["Parent on Vercel"] -->|OIDC and AWS STS| L["Query Lambda"]
-    L -->|Read school feed| F
-    L -->|Interpret question| B
-    L -->|Return evidence and intent| R["App decision logic and Cedar"]
-    R --> P
-```
+Vercel serves the parent-facing application, while AWS operates the backend infrastructure in the Mumbai region. Scheduled school monitoring continues even when the parent's browser is closed.
+
+### System architecture
+
+| Layer | Technology | Responsibility |
+|:---:|:---|:---|
+| 👨‍👩‍👧‍👦 **User Interface** | Vercel + FastAPI | Family profiles, school schedules and conversational assistance |
+| 🔐 **Authentication** | AWS IAM + AWS STS | Secure authentication using OpenID Connect federation |
+| ⚡ **Compute** | AWS Lambda | Serverless document processing and parent queries |
+| 🧠 **Artificial Intelligence** | Amazon Bedrock · Amazon Ergo 1.0 | Natural-language understanding and document interpretation |
+| 📄 **Document Intelligence** | Amazon Textract | Extract text from scanned PDFs and images |
+| 🗄️ **Storage** | Amazon S3 | Store source documents, extracted text and processed school feeds |
+| 📊 **Database** | Amazon DynamoDB | Track daily processing allowances and resource usage |
+| ⏰ **Automation** | Amazon EventBridge | Schedule hourly school source checks |
+| 📨 **Message Queue** | Amazon SQS | Distribute asynchronous processing tasks |
+| 🛡️ **Policy Enforcement** | AWS Cedar | Enforce evidence-based confirmation requirements |
+| 📈 **Observability** | Amazon CloudWatch | Monitor execution logs, processing results and failures |
+| 🏗️ **Infrastructure** | AWS CloudFormation | Provision reproducible cloud infrastructure |
+
+### Automated document processing pipeline
+
+| Stage | AWS Service | Operation |
+|:---:|:---|:---|
+| **01** | Amazon EventBridge | Trigger scheduled school monitoring every hour |
+| **02** | Amazon SQS | Queue independent collection tasks for registered schools |
+| **03** | AWS Lambda | Discover and download publicly available school documents |
+| **04** | Amazon S3 | Store original documents and processing results |
+| **05** | Amazon Textract | Perform OCR when documents contain scanned content |
+| **06** | Amazon Bedrock | Interpret selected documents using Amazon Ergo |
+| **07** | Verification Engine | Cross-check dates, classes, quotations and exceptions |
+| **08** | Amazon S3 | Store processed school feeds for subsequent parent queries |
+
+### Parent question processing
+
+> "Does my child have an exam tomorrow if regular classes are suspended?"
+
+| Step | Action |
+|:---:|:---|
+| **1** | The parent submits a question through the Vercel application. |
+| **2** | Vercel obtains temporary AWS credentials through OIDC and AWS STS. |
+| **3** | The application securely invokes the private Query Lambda function. |
+| **4** | Amazon Bedrock assists with identifying the relevant intent and date. |
+| **5** | The application retrieves applicable school evidence and saved schedules. |
+| **6** | The decision engine evaluates regular classes and examinations separately. |
+| **7** | Cedar evaluates whether a confirmed decision can be released. |
+| **8** | The parent receives a personalized answer with available supporting evidence. |
+
+### AWS open-source technologies
+
+- **Cedar Policy Language** — Enforces evidence-based authorization rules before releasing confirmed decisions.
+- **Boto3** — Provides the AWS SDK for Python to integrate cloud services with the application.
+
+### Security and reliability
+
+- Private Lambda functions with IAM-based access control.
+- Temporary AWS credentials through OpenID Connect.
+- No permanent AWS access keys stored in Vercel.
+- Private S3 storage for collected documents and processing results.
+- Dead-letter queues for repeatedly unsuccessful processing jobs.
+- Daily usage allowances for Bedrock and Textract.
+- CloudWatch monitoring and execution logs.
+- Evidence verification before publishing confirmed attendance decisions.
+
+> **AWS deployment region:** Asia Pacific (Mumbai) — `ap-south-1`
+>
+> **AI model:** Amazon Ergo 1.0 — `global.amazon.ergo-1.0`
+>
+> **Monitoring frequency:** Every hour
+>
+> **Architecture:** Serverless, event-driven and asynchronous
 
 | Component | Responsibility |
 | --- | --- |
