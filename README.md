@@ -1,198 +1,275 @@
-**Read [SETUP.md](SETUP.md) first for the public link, AWS, Vercel and installation.**
+# Kal Subah? · Who needs to catch the school bus tomorrow?
 
-# Kal Subah 1.6.1 | Start here
+**A winter school planner for families in Delhi.** Compare each child's timetable, holidays, exam dates and school notices before setting the morning alarm.
 
-For the multi-school preview run **Start_Checked_Parents.bat**. Read [PARENT_ASSISTANT.md](PARENT_ASSISTANT.md) for the school list, test prompts, limits and optional paid Ergo launcher. The instructions below describe older builds and other deployment modes.
+[Open Kal Subah](https://kal-subah-winter.vercel.app/#today) · No account needed · Use fictional nicknames to try it
 
----
+> **One cold Monday, two children, two different plans.** Aru's Class 4 lessons have moved online. Ani's Class 9 calendar still lists an exam. Should both children stay home?
 
+A parent reading “regular classes suspended” could easily miss the line about examinations. Kal Subah checks each child and activity separately. Parents can see what to prepare, which source supports the plan and what still needs a call to the school.
 
-**Start with [PARENT_PILOT.md](PARENT_PILOT.md) for this release.**
+| In the example family | What the parent sees | What to do tonight |
+| --- | --- | --- |
+| **Aru · Class 4** | Online classes planned for Monday | Charge the laptop and check the class link. |
+| **Ani · Class 9** | Exam listed separately from lessons | Check the exam timetable for the venue and reporting time. |
 
-> **Public notice pipeline update**  See [START_HERE.md](START_HERE.md) for current batching, archive discovery, restart behavior and safety budgets. Earlier pilot validation reports describe the previous release.
+These are illustrative family schedules from the walkthrough. Current school notices can change the result.
 
-> **Mumbai + Vercel**  Start with [START_HERE.md](START_HERE.md) or open Kal_Subah_Setup.html. The older CloudFront workflow uses different login URLs. Follow one deployment path.
+## Try it in a minute
 
-# Kal Subah?
+1. Open the app and enter the sample family below.
+2. Choose **Fill details**. Check that MAMS resolves to **Maharaja Agrasen Model School, Pitampura** and that the grades match. Select **Save & check notices**.
+3. Open **Add timetable & calendar** for Aru. Check the term dates, paste the example timetable and choose **Fill from text**.
+4. Pick a Monday within the term and add an online class for that date. Save the timetable. Give Ani the same weekly hours and add an exam on that Monday.
+5. Ask about that date by name. Open **How this was worked out** on each card to compare the evidence. Expand **School notices** to see the last check, coverage issues and original public sources.
 
-Parents open Home at http://127.0.0.1:8765/ and press Ctrl+F5 once after upgrading. Use the same browser and port to keep saved profiles. Try "Aru is in Class 4 and Ani is in Class 9. Both go to MAMS." Select Fill details, check the school and classes, then Save & check notices. My Children lets you edit profiles. Updates shows changes while the app is open. Only registered schools can be matched.
+**Sample family**
 
-Never publish this local server. Anyone using it on your computer has local reviewer access.
+```text
+Aru is in Class 4 and Ani is in Class 9. Both go to MAMS.
+```
 
-Staff open http://127.0.0.1:8765/#admin and choose Sources. Select a source, choose Enable automatic checks, then Enable checks. Repeat for each school or authority you want to monitor. The normal local launcher checks enabled sources when due while it is running. Reload mode disables the local schedule. Cloud monitoring requires the AWS schedule. Automatic drafting can incur Bedrock charges. Staff still verify coverage and approve notices before the app confirms attendance. Parents do none of these steps.
+**Sample timetable**
 
-**For this child, at this school, on this date: which reviewed instructions still apply?**
+```text
+Monday to Friday 7:50 am to 2:05 pm
+```
 
-Kal Subah is a working web application for school notices that change because of winter closures, fog, reopening orders, online classes, and exam exceptions. It keeps collection, interpretation, review, and the final decision separate. A document is evidence; downloading or summarizing it does not automatically make it a current instruction.
+You can also enter holidays, breaks and special working days, or import simple, non-repeating all-day events from an `.ics` calendar. Review the parsed dates and any skipped entries before saving.
 
-The code, source research, historical examples, synthetic stress cases, AWS infrastructure, and setup instructions are included. The January 2024 replays are not present-day school advice.
-
-## Family setup with Amazon Ergo
-
-Try "Aru is in Class 4 and Ani is in Class 9. Both go to MAMS." You can also try "Classes 4 and 9 at MAMS" without names. Choose Fill details, review the matches and select Save & check notices. You can correct any field. A new browser starts with family setup. Returning users can choose Add a child or Edit.
-
-The preview sends your setup message to the server and, when configured, to Amazon Bedrock. The Mumbai endpoint uses a global inference profile that may process data outside India. Omit real names, addresses, contact details and student IDs. Local matching works for simple examples without a key and is labelled when used. A successful model preview says Amazon Ergo filled these details.
-
-The app matches registered schools only. MAMS means Maharaja Agrasen Model School, Pitampura. If a school is missing or ambiguous, select it or ask an authorized reviewer to register its official source. Unverified attendance stays unknown.
-
-Updates pre-fills the first saved profile. Choose another nickname to switch school and class. Review any existing subscriptions separately after changing a profile. Email still requires consent.
-
-Optional paid automation for reviewers is off by default. Set AUTO_DRAFT_NOTICES=true in .env and restart, or pass AutoDraftNotices=true with the other SAM parameter overrides for AWS. New readable circulars collected from official websites can then go to Bedrock for a draft, including after OCR. This does not schedule collection, backfill old records, or publish notices. Review each draft against the original. Use manual review if a draft fails.
-
-## Version 1.1: practical launch candidate
-
-The visual theme is preserved. Parents land on **Tomorrow**; other dates and exam checks are optional controls. Reviewers use a guided form, with raw JSON available only in the advanced editor.
-
-New in this package:
-
-- Public-source connectors for the MAMS circular archive and Delhi DoE public circular index, including pagination, PDF-wrapper handling and explicit collection boundaries.
-- Guided review of original notices, with exact quoted evidence and a preview before publication.
-- Verified regular timetables with term dates and teaching weekdays, plus dated holiday/closure/timing exceptions. No default timetable is invented.
-- Optional school-scoped submissions, private original uploads, submitter/publisher roles and revocable access. A school partnership is not required for the independent public-source pilot.
-- Clear source readiness, an automatic-check toggle when AWS scheduling is enabled, and an AWS launch helper.
-
-**Current release boundary:** no AWS deployment or successful live source crawl is claimed from the build environment. The actual account, source connections and a real browser acceptance check still need verification before inviting families. See [current launch status](docs/LAUNCH_STATUS.md), [current test evidence](docs/VALIDATION.md), and [the AWS launch guide](docs/LAUNCH_ON_AWS.md).
-
-## Start here
-
-| What you want to do | Where to start |
+| Ask the assistant | What to look for |
 | --- | --- |
-| Try the complete application on your computer | Local setup below; no AWS credentials required |
-| Deploy into your own AWS account | [Guided launch](docs/LAUNCH_ON_AWS.md); [detailed AWS reference](docs/AWS_SETUP.md) |
-| Understand the researched problem and competing products | [Research](docs/RESEARCH.md) |
-| Configure actual schools, sources, and reviewers | [Operations](docs/OPERATIONS.md) |
-| Understand correctness and security choices | [Architecture and decision rules](docs/ARCHITECTURE.md) |
-| See exactly what was tested | [Validation report](docs/VALIDATION.md) |
+| “Does Aru have school tomorrow?” | Which timetable entry or notice applies to Aru's class? |
+| “Are exams still happening if regular classes are suspended?” | Does an instruction explicitly cover exams? |
+| “What are their regular school timings?” | Are the published hours different from a date-specific change? |
+| “Are there any upcoming winter holidays?” | Which calendar lists the break, and does it apply to this campus? |
 
-## Run locally on Windows
+## Inside the 2 minute 58 second demo
 
-Install **Python 3.12** from [python.org](https://www.python.org/downloads/), extract the ZIP, then double-click **Start_Kal_Subah.bat** inside its `kal-subah` folder. It creates a local Python environment, installs the pinned dependencies, starts the app, and opens your browser after the server is ready.
+The recorded walkthrough follows one family from setup to the next morning. The AWS segments visualize results from the deployed system. The family and timetable entries are examples.
 
-Alternatively, open PowerShell in that folder and run:
+| Time | What happens |
+| --- | --- |
+| 00:00–00:17 | A winter morning in Delhi. Historical NOAA weather data from Amazon S3 puts the school run in context. |
+| 00:17–00:43 | Add two children in one sentence and check the campus match. |
+| 00:43–01:14 | Save a weekly timetable, change one Monday to online classes and keep an exam separate. |
+| 01:14–01:56 | Inspect the reasoning behind a plan, ask about Ani's exam and trace Christmas Day to the school calendar. |
+| 01:56–02:10 | See four completed Amazon Textract jobs and their page counts. |
+| 02:10–02:24 | Watch Amazon Bedrock interpret a real test question and see the document review totals. |
+| 02:24–02:37 | See how Cedar checks whether the app can display a confirmed decision. |
+| 02:37–02:58 | Reopen the saved schedules and see how the app handles an unavailable notice check. |
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
-.\.venv\Scripts\python.exe scripts\run_local.py
+## How a plan becomes a confirmed answer
+
+An annual calendar and a weekly timetable give parents a starting point even when the school has issued no new circular. A dated exception can change that plan. An exam needs its own check, since it may follow different instructions from regular classes.
+
+```mermaid
+flowchart TD
+    A["Child, campus, date and activity"] --> B["Read timetable and calendar"]
+    A --> C["Find matching school and authority notices"]
+    B --> D["Compare dates, grades, exceptions and revisions"]
+    C --> D
+    D --> E{"Reviewed instruction resolves this activity?"}
+    E -->|Yes| F{"Cedar permits confirmation?"}
+    F -->|Yes| G["Confirmed decision with evidence"]
+    E -->|No| H["Show the plan if available and flag uncertainty"]
+    F -->|No| H
 ```
 
-Open **http://127.0.0.1:8000**. Stop the server with **Ctrl+C**.
+**Planned** means the schedule gives the family a reasonable expectation. **Confirmed** means a reviewed decision has also passed the release checks. If coverage is incomplete, sources disagree or a relevant exception remains unresolved, the parent can inspect the evidence and check with the school.
 
-No virtual-environment activation, PowerShell execution-policy change, Node.js, Docker, paid API, or AWS login is needed for this local experience. The reviewer session is supplied by the loopback development server. It is not a cloud login. Do not expose this development port to the internet.
+The application uses **Cedar**, an AWS open-source policy language, through `cedarpy`. The release rule is small enough to inspect directly.
 
-If port 8000 is already occupied:
-
-```powershell
-.\.venv\Scripts\python.exe scripts\run_local.py --port 8001
+```cedar
+permit(principal, action == Action::"publishConfirmed", resource)
+when { context.confirmed && context.fresh && context.cited && context.matched };
 ```
 
-After configuring an AWS deployment, `frontend/config.js` will point at that deployment. To return this folder to local mode, copy `frontend/config.local.example.js` over `frontend/config.js` before running locally. That file contains local defaults, not secrets. `config.example.js` instead illustrates cloud configuration; the deployment script writes the actual values.
+The application supplies these four facts. The decision must already be confirmed, coverage must be fresh, each evidence item must include a quotation and an HTTPS source, and at least one notice must match. Cedar enforces those conditions. It cannot establish whether the original notice is correct.
 
-## Run locally on Linux or macOS
+## Where AWS fits
+
+Vercel serves the parent experience. AWS runs scheduled collection and private queries in the Mumbai region. The school scan continues when the parent's browser is closed.
+
+```mermaid
+flowchart TD
+    T["EventBridge hourly schedule"] --> Q["SQS work queue"]
+    Q --> W["Worker Lambda"]
+    W -->|Read| S["Official public school and Delhi DoE pages"]
+    W -->|Scanned pages| X["Amazon Textract"]
+    X -->|Text for review| W
+    W -->|Document review| B["Amazon Bedrock · Ergo 1.0"]
+    W -->|Store documents and results| F["Private Amazon S3 storage"]
+    P["Parent on Vercel"] -->|OIDC and AWS STS| L["Query Lambda"]
+    L -->|Read school feed| F
+    L -->|Interpret question| B
+    L -->|Return evidence and intent| R["App decision logic and Cedar"]
+    R --> P
+```
+
+| Component | Responsibility |
+| --- | --- |
+| **Amazon EventBridge, Amazon SQS and AWS Lambda** | Schedule hourly checks, distribute work by source and isolate repeatedly failing jobs in a dead-letter queue. |
+| **Amazon S3 and Amazon Textract** | Store source documents and results privately. Extract embedded PDF text first and use asynchronous OCR for scans. Cache recognized text for review. |
+| **Amazon Bedrock** | Run `global.amazon.ergo-1.0` to interpret questions and analyze selected documents. Check candidate claims against the original text, dates and applicable grades. |
+| **Amazon DynamoDB** | Track daily allowances across visitors for questions, document analysis and OCR pages. |
+| **AWS IAM and AWS STS** | Exchange Vercel's production identity for temporary permission to invoke the private query function. |
+| **Amazon CloudWatch** | Record worker outcomes and monitor failed jobs. |
+| **AWS CloudFormation and Boto3** | Provision infrastructure and connect the Python application to AWS services. |
+
+Historical weather data comes from a separate public NOAA archive on Amazon S3. Temperature alone never determines school attendance.
+
+## What ran on AWS
+
+During a **20 December 2026** deployment test, the question “What time does school start tomorrow?” produced this Bedrock result.
+
+```json
+{
+  "state": "ok",
+  "intent": "timing",
+  "day": "tomorrow"
+}
+```
+
+The model identified what to look up. The actual start time still had to come from the timetable or an applicable notice.
+
+| Observed result | Evidence |
+| --- | --- |
+| **93 documents** | Five school feeds and the Delhi education authority returned documents. Five feeds reported partial coverage, one completed its scan and one additional campus was waiting. |
+| **8 completed AI reviews** | Five MAMS documents and three Modern School documents. These reviews yielded no new events in that run. |
+| **18 pages with extracted text** | CloudWatch recorded four completed OCR jobs with 1, 2, 12 and 3 pages. The usage counter had reserved 26 pages. |
+| **Production connection** | The deployed configuration returned `aws_pipeline = connected`. A separate Bedrock test verified model invocation. |
+
+These are measurements from one run. They do not measure extraction accuracy or establish that every school published a notice.
+
+## Coverage and privacy
+
+- **Supported campuses** include Maharaja Agrasen Model School, Pitampura, Modern School Barakhamba Road, and Delhi Public School campuses at RK Puram, Mathura Road, East of Kailash and Vasant Vihar. Check the correct junior campus for younger DPS students.
+- The collector follows public links on registered domains and checks relevant Delhi Directorate of Education pages. New campuses require a verified directory entry. Private WhatsApp groups and password-protected portals are outside the current scope.
+- The app discards dated AWS feed decisions older than two hours. Broken links, scanned dates and missing instructions can leave a question unresolved. Browser alerts require the page to remain open.
+- Family schedules are saved in the current browser. Changing a child's school or class clears that schedule. Imported files and pasted timetable text stay on the device. Structured details are sent to Vercel for checks.
+- The question service screens known nicknames and common private information before model interpretation. Free text can still contain personal details. Use nicknames and omit student IDs, addresses and contact information. The global inference profile may process input outside India.
+
+## Run locally
+
+Use Python 3.12 or 3.13. The local parent preview can check public sources without an AWS account. Keep the local server on your own computer because it includes reviewer functionality.
+
+### Windows PowerShell
+
+```powershell
+git clone https://github.com/ayushmanthehero-lab/Kal-Subah.git
+Set-Location Kal-Subah
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-windows.txt
+.\.venv\Scripts\python.exe scripts\parent_preview.py --collect --schools --port 8765
+```
+
+### macOS or Linux
 
 ```bash
-python3.12 -m venv .venv
-.venv/bin/python -m pip install -r backend/requirements.txt
-.venv/bin/python scripts/run_local.py
+git clone https://github.com/ayushmanthehero-lab/Kal-Subah.git
+cd Kal-Subah
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python scripts/parent_preview.py --collect --schools --port 8765
 ```
 
-Open the same loopback URL. Python 3.12 must be installed; the application uses the standard `zoneinfo` database for India Standard Time. On Windows, the pinned dependency set includes timezone data.
+Use the address printed in the terminal, usually `http://127.0.0.1:8765`. Keep the same browser and port to see saved profiles. Stop the local server with Ctrl+C.
 
-Local application records and collected originals live in `.data/`, excluded from Git and the release ZIP. Browser aliases and saved child profiles live only in that browser. Cloud account subscriptions store the school, class, activity, account identifier, and optional verified email; they do not upload a child's nickname.
+### Run the automated tests
 
-## What is implemented
-
-### A parent view for each child
-
-Save up to six local child profiles, each with an alias, school, and class. Choose today, tomorrow, or another civil school date, and choose regular classes or exams. The result can report:
-
-- Physical, remote, closed, or unknown attendance, when supported.
-- An exact reporting time separately from an earliest permitted start and latest permitted end.
-- Exam and online-class instructions with their scope preserved.
-- The evidence passages, source links, effective dates, and reasons an older notice was excluded.
-- Incomplete, stale, conflicting, or unresolved evidence without presenting it as a confirmed timetable.
-
-Absence of a notice never means “school is open.” Live mode begins unverified. You must configure and review actual sources before it can confirm an applicable instruction.
-
-### Internal test scenarios
-
-| Scenario | What it demonstrates |
-| --- | --- |
-| Delhi withdrawal | A genuine document can withdraw an earlier instruction; withdrawal alone does not establish reopening. |
-| Primary online / senior physical | Children in different classes can receive different answers from the same set of notices. |
-| Reopening with a start-time bound | “Not before 9 AM” is a constraint, not proof that every school reports at 9 AM. |
-| Conflicting school and authority times | Contradictory instructions remain unresolved. |
-| Exam exception | A synthetic regular-class closure can coexist with a separately scoped exam instruction. |
-| Partial replacement | A synthetic update can replace one rule without erasing unrelated rules. |
-| Stale source | Yesterday's successful check is not automatically current. |
-| Unreviewed update | Newly collected text cannot silently publish an answer. |
-| Source outage | A failed source check is visible and blocks a fresh confirmation. |
-
-Historical notice text is based on linked public sources. Issue-time-of-day, observation, review, and health timestamps are explicitly simulated replay metadata. The original January 6 extension was not recovered: its reference-only placeholder has **no invented attendance rules**. Synthetic scenarios are labelled and never inserted into the live notice store.
-
-### A reviewer desk
-
-Reviewers can register schools and source hosts, check public listings, inspect original text, fill a guided interpretation, preview it, and publish or reject it with a reason. Exact supporting passages are required. A checked transcription, optional Bedrock draft and advanced JSON editor remain available. Scanned PDFs use asynchronous Textract on AWS. Local manual transcription remains available.
-
-Evidence quotations must occur in the checked document text and on the cited page. Source, school, class, date, and document relationships are validated. Approval commits the notice, document status, and audit record together. An outdated editor cannot overwrite another reviewer's work. Approved interpretations remain immutable; corrections become new, explicitly linked records.
-
-### Change notifications
-
-The browser records changes it observes while the app is open. Signed-in cloud users can separately subscribe to a school/class/activity. The server monitors **today and tomorrow in Asia/Kolkata**, with separate baselines that survive midnight. A semantic outcome or verification-state change creates an in-app event; optional SES email requires an explicit subscription opt-in and a verified Cognito address.
-
-A repeated closure after an intervening reopening is a new transition. Reprocessing the same transition does not create another in-app event. Email is delivered at least once: a crash after SES accepts mail can still produce a duplicate. Scheduled polling can miss an intermediate change that appears and disappears entirely between runs. This release does not claim browser push, SMS, WhatsApp integration, or exactly-once email.
-
-### Two storage modes, one decision engine
-
-Local mode uses SQLite and local evidence files. AWS mode uses DynamoDB and private S3. The same validated models and deterministic resolver run in both modes. AWS mode requires Cognito and cannot be switched into the local reviewer mode by a request header.
-
-The cloud stack uses CloudFront, S3, API Gateway, Lambda, Cognito, DynamoDB, SQS, EventBridge, CloudWatch, and optional Bedrock/Textract/SES capabilities. [AWS_SETUP.md](docs/AWS_SETUP.md) gives the complete provisioning and post-deployment steps. Initial schedules, AI drafts, and application email are disabled until configured.
-
-## Check the parent app
-
-1. Open Home and add two profiles at Maharaja Agrasen Model School, one in Class 4 and one in Class 9.
-2. Choose Save & check notices. Check the source links for each child.
-3. Open My Children to check the two saved profiles.
-
-Do not approve a historical circular as if it answered today's school arrangements. Its effective dates must remain historical.
-
-## Testing
-
-From the project root, install development dependencies using the same virtual environment:
+From the repository root in PowerShell, use the virtual environment created above.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Bash equivalent:
+For a quick manual check, save a Monday online class for one child and an exam for another. Reopen the app, check that the entries remain separate and inspect the evidence on both cards.
 
-```bash
-.venv/bin/python -m pip install -r requirements-dev.txt
-.venv/bin/python -m pytest -q
+## Deploy your own AWS and Vercel instance
+
+<details>
+<summary>Infrastructure, production settings and verification</summary>
+
+### 1. Prepare the AWS account
+
+Use AWS CLI v2 and an authorized deployment profile named `kal-subah`. The deployer needs permission to manage the stack resources, including IAM roles. Confirm the account, review the generated templates and set a spending alert before deploying.
+
+**For a fork**, set `TEAM` and `PROJECT` in `scripts/aws_infra.py` to your own Vercel team and project slugs before generating templates. These values determine which production identity AWS trusts. The supplied region is `ap-south-1`.
+
+```powershell
+aws sts get-caller-identity --profile kal-subah --region ap-south-1
+py .\scripts\deploy_aws.py --render
 ```
 
-`scripts/verify.py` runs the tests and, if installed, SAM or CloudFormation linting. Backend tests use isolated databases, synthetic input, and mocked AWS calls. They do not send email or spend model/OCR credits. Both browser smoke scripts start their own isolated local server and require Chromium. The additional DOM integration check exercises the real frontend and API without testing browser layout. See the validation report for exact commands and current results.
+The render step creates review templates in `aws-build`. Deployment builds the Linux package, uploads it and creates or updates the `kal-subah-build` and `kal-subah-vercel` stacks.
 
-AWS deployment is a separate verification stage. The source package can be built and validated locally without proving account-level Cognito, source-fetching, Textract, Bedrock, or SES access. Follow the deployment acceptance checks before inviting families.
+```powershell
+py .\scripts\deploy_aws.py --deploy
+py .\scripts\deploy_aws.py --check
+```
 
-## Scope and limitations
+The default daily allowances are **20 question requests, 8 document requests and 30 OCR pages**, shared across visitors and reset at midnight in India. These allowances do not cap total AWS charges. Storage, logs, queues and compute can incur separate charges.
 
-This is a complete runnable application for a **bounded, human-reviewed pilot**. It is not an official school service or a promise to discover every circular. A school may communicate privately, publish late, change its website, or make an ambiguous announcement. The application exposes those limits rather than filling them with a guess.
+### 2. Publish the parent experience
 
-Initial live registration covers a Delhi authority and one school, with an explicitly synthetic school for replay. The reviewer can add further schools and sources. The current geography model expects a consistent district/state scope; broader multi-jurisdiction policy requires extending the model and reviewing its precedence rules before adding coverage.
+The public deployment uses **`judge.py` as the deployed `app.py`**. The repository's root `app.py` expects a separate production configuration with Cognito. Keep the two entry points separate.
 
-Downloads are capped at 5 MiB, PDFs at 25 pages, extracted text at 140,000 characters, generic listing checks at 10 matching links, with bounded source-specific discovery configured separately, and one JSON record at 350,000 UTF-8 bytes. Ordinary API request bodies are limited to 300,000 bytes; the authorized upload endpoint permits 2,900,000 bytes for a base64-encoded original of at most 2 MiB. Collections stop with a visible error rather than silently ignoring records beyond the 1,000-record pilot query limit. This is intentional finite scope; expanding it requires pagination, indexing, and operational capacity work.
+To build a clean parent-only staging directory on Windows, run this from the repository root. It copies tracked application files to a new temporary directory and leaves the checkout untouched.
 
-There is no technical design that guarantees “no new problems.” The protections here reduce specific failure modes and make uncertainty inspectable. Reviewers still need to check the actual originals, maintain the source registry, and resolve ambiguous orders with the school. User demand has not been established by parent interviews as part of this build.
+```powershell
+$site = Join-Path $env:TEMP ("kal-parent-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $site | Out-Null
+git archive --format=zip --output="$site\source.zip" HEAD frontend backend/kal_subah judge.py
+Expand-Archive -LiteralPath "$site\source.zip" -DestinationPath "$site\public"
+Set-Location "$site\public"
+Rename-Item judge.py app.py
+Set-Content frontend\config.js 'window.KAL_SUBAH_CONFIG=Object.freeze({})' -Encoding ascii
+Set-Content vercel.json '{"regions":["bom1"],"functions":{"app.py":{"maxDuration":60,"includeFiles":"{frontend/**,backend/**}"}}}' -Encoding ascii
+@(
+  'fastapi>=0.115,<1'
+  'pydantic>=2.10,<3'
+  'boto3>=1.35,<2'
+  'PyJWT[crypto]>=2.10,<3'
+  'cryptography>=44'
+  'cedarpy>=4.8,<5'
+  'pypdf>=6.21.4,<7'
+  'tzdata'
+  'uvicorn>=0.34'
+) | Set-Content requirements.txt -Encoding ascii
+```
 
-## Project layout
+Use Node.js LTS and link this staging directory to your Vercel project with `npx.cmd vercel@latest link`. Enable the team OIDC issuer. Set the following variables for **Production** using the outputs from the application stack.
 
-- `frontend/` — responsive browser application, local artwork, Cognito PKCE, and reviewer tools.
-- `backend/kal_subah/` — API, models, deterministic resolver, fixtures, source acquisition, storage, review service, jobs, and notifications.
-- `backend/tests/` — decision, lifecycle, auth, fetching, transaction, and notification tests.
-- `infra/` — AWS SAM/CloudFormation template and deployment defaults.
-- `scripts/` — local runner, verification, optional local notification processing, and AWS configure/publish helpers.
-- `docs/` — research, architecture, AWS setup, operations, validation, and screenshots.
+| Vercel variable | CloudFormation output |
+| --- | --- |
+| `KS_AWS_ROLE_ARN` | `VercelRole` |
+| `KS_AWS_QUERY_FUNCTION` | `QueryFunction` |
 
-The application code is MIT-licensed. Public circulars and third-party names remain under their original rights; this package links sources and includes short evidence excerpts, not a redistribution of their complete archives.
+Keep system environment variables enabled. Deploy from the staging directory with `npx.cmd vercel@latest deploy --prod`. The production connection uses temporary credentials. Keep AWS access keys out of Vercel and Git.
+
+### 3. Verify processing and manage costs
+
+Open `/api/health` and `/api/config` on your deployment. Look for `aws_pipeline` set to `connected`. To verify model execution and feed processing, run these commands from the original repository directory. The model test consumes an allowance and can incur charges.
+
+```powershell
+py .\scripts\deploy_aws.py --test-bedrock
+py .\scripts\deploy_aws.py --check
+```
+
+| Symptom | First check |
+| --- | --- |
+| `AccessDenied` | Confirm the CLI identity and inspect the first denied action or failed CloudFormation event. |
+| `not_configured` | Check both production variables and redeploy Vercel. |
+| `unavailable` | Check the team issuer, project slug, production identity and query function name. |
+| OCR usage rises before a feed shows text | Inspect CloudWatch for `ocr_complete`. Subsequent scans can use cached results. |
+| A school reports partial coverage | Open the source issues and check the original listing, date and campus. |
+
+To pause monitoring, run `py .\scripts\deploy_aws.py --pause` with deployment permissions. Check the resulting stack state. Disconnecting Vercel alone leaves the schedule running. Stored objects and logs can continue to incur charges.
+
+</details>
+
+## Author and license
+
+Built by **Ayushman Kumar** for families navigating winter school changes in Delhi. Released under the **MIT License**.
